@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { featuredProjects, resumeProjects, workProjects } from '../src/data/content';
 
 for (const lang of ['en', 'zh'] as const) {
@@ -70,4 +71,26 @@ test('the Overcooked case separates evaluation protocols and plays a real replay
   expect(decoded[0]).toBe(804);
   expect(decoded[1]).toBe(400);
   expect(decoded[2]).toBeGreaterThan(39);
+});
+
+test('the replay seeks and keeps playing when the host serves only complete files', async ({ page }) => {
+  const clip = await readFile('public/media/projects/overcooked-greedy.mp4');
+  let requests = 0;
+  await page.route('**/overcooked-greedy.mp4', async route => {
+    requests++;
+    await route.fulfill({ status: 200, contentType: 'video/mp4', body: clip });
+  });
+  await page.goto('/zh/work/overcooked-ai/');
+  const video = page.locator('video');
+  await video.scrollIntoViewIfNeeded();
+  await page.waitForLoadState('networkidle');
+  expect(requests).toBe(0);
+  await video.focus();
+  await page.keyboard.press('Space');
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(.15);
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) =>
+    el.seekable.length ? el.seekable.end(el.seekable.length - 1) : 0)).toBeGreaterThan(25);
+  await video.evaluate((el: HTMLVideoElement) => { el.currentTime = 25; });
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(25.2);
+  expect(requests).toBe(1);
 });

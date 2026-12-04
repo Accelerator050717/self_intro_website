@@ -36,7 +36,7 @@ const candidates = [
       ? '前两行在每种队友下复用相同的 20 个开局。第三行在选定权重后，从标准位置出发，每种队友另跑 50 个种子。'
       : 'The first two rows use the same 20 starts per partner. After selecting the weights, I tested each partner for another 50 seeds from the standard starting position.'}</p>
     <figure class="replay-figure">
-      <video controls preload="none" playsinline width="804" height="400" poster={base + 'overcooked-poster.webp'} aria-label={zh ? '蓝方 DQN 与绿色 Greedy 队友，400 步完整无声回放' : 'Complete silent replay of the blue DQN with the green Greedy partner over 400 steps'}>
+      <video data-replay controls preload="none" playsinline width="804" height="400" poster={base + 'overcooked-poster.webp'} aria-label={zh ? '蓝方 DQN 与绿色 Greedy 队友，400 步完整无声回放' : 'Complete silent replay of the blue DQN with the green Greedy partner over 400 steps'}>
         <source src={base + 'overcooked-greedy.mp4'} type="video/mp4" />
         <track kind="captions" src={base + 'overcooked-en.vtt'} srclang="en" label="English" />
         <track kind="captions" src={base + 'overcooked-zh.vtt'} srclang="zh" label="中文" />
@@ -49,6 +49,12 @@ const candidates = [
     </figure>
   </section>
 )}
+
+<script>
+  import { prepareReplay } from '../scripts/replay';
+  const video = document.querySelector<HTMLVideoElement>('video[data-replay]');
+  if (video) prepareReplay(video);
+</script>
 {project.slug === 'backtoit' && (
   <section class="case-evidence" aria-labelledby="resume-example">
     <h2 id="resume-example">{zh ? '上次我读到哪里了？' : 'Where did I leave off?'}</h2>
