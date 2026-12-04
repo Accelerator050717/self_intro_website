@@ -4,5 +4,6 @@ const email = 'yumin050717@gmail.com';
 export const siteContact = {
   email,
   mailto: `mailto:${email}`,
+  portfolio: 'https://self-intro-website.pages.dev',
   github: 'https://github.com/Accelerator050717',
 } as const;

@@ -63,6 +63,7 @@ export default function GradientWaves({
     let resolutionScale = 1;
     let sampleMilliseconds = 0;
     let sampleFrames = 0;
+    let slowFrames = 0;
     let visible = true;
     let suspended = false;
     let printing = false;
@@ -79,6 +80,7 @@ export default function GradientWaves({
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       previousTime = 0; // Resume from frozen simulation time, never wall-clock time.
+      sampleMilliseconds = 0; sampleFrames = 0; slowFrames = 0;
     }
     function draw() {
       if (disposed || failed || !renderer || !program || !mesh) return;
@@ -98,14 +100,15 @@ export default function GradientWaves({
         // Measure actual active frame spacing before trading only pixel density.
         // Medium raymarch steps, wave mathematics and all visual props stay intact.
         sampleMilliseconds += interval; sampleFrames++;
+        if (interval > 34) slowFrames++;
         if (sampleFrames >= 18) {
           const average = sampleMilliseconds / sampleFrames;
-          if (average > 38 && resolutionScale > 0.5) {
+          if (slowFrames >= 8 && average > 38 && resolutionScale > 0.5) {
             resolutionScale = Math.max(0.5, Math.floor(resolutionScale * Math.sqrt(28 / average) * 20) / 20);
             resize();
             if (failed || disposed || !program) return;
           }
-          sampleMilliseconds = 0; sampleFrames = 0;
+          sampleMilliseconds = 0; sampleFrames = 0; slowFrames = 0;
         }
       }
       previousTime = time;
@@ -170,11 +173,20 @@ export default function GradientWaves({
     function resize() {
       if (!renderer || !program || disposed || failed) return;
       const bounds = container!.getBoundingClientRect();
-      renderer.dpr = (coarse.matches ? Math.min(devicePixelRatio || 1, 1) : Math.min(devicePixelRatio || 1, 2)) * resolutionScale;
-      renderer.setSize(Math.max(1, Math.floor(bounds.width)), Math.max(1, Math.floor(bounds.height)));
+      const width = Math.max(1, Math.floor(bounds.width));
+      const height = Math.max(1, Math.floor(bounds.height));
+      // Keep the field's 70-step desktop shape, including on Retina/4K screens.
+      // Pixel density above 1.44M samples adds a quadratic cost to the raymarch.
+      const pixelBudget = coarse.matches ? 470_000 : 1_440_000;
+      const quality = Math.min(devicePixelRatio || 1, coarse.matches ? 1 : 2, Math.sqrt(pixelBudget / (width * height)));
+      const dpr = quality * resolutionScale;
+      if (container!.dataset.resolutionScale && renderer.width === width && renderer.height === height && renderer.dpr === dpr) return false;
+      renderer.dpr = dpr;
+      renderer.setSize(width, height);
       program.uniforms.iResolution.value.set([renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight]);
       container!.dataset.resolutionScale = String(resolutionScale);
       apply();
+      return true;
     }
     function pointer(event: PointerEvent) {
       if (!running() || coarse.matches || !current.current.mouseInteraction || event.pointerType !== 'mouse') return;
@@ -185,7 +197,7 @@ export default function GradientWaves({
     function leave() { targetMouse[0] = 0.5; targetMouse[1] = 0.5; }
     function preference(event: Event) { paused = (event as CustomEvent<boolean>).detail; sync(); }
     function stored(event: StorageEvent) { if (event.key === 'ice-paused') { paused = event.newValue === 'true'; sync(); } }
-    function media() { leave(); resize(); sync(); }
+    function media() { leave(); if (!resize()) apply(); sync(); }
     function beforePrint() { printing = true; sync(); }
     function afterPrint() { printing = false; resize(); sync(); }
     function pageHide(event: PageTransitionEvent) {

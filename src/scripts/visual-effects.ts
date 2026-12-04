@@ -174,6 +174,18 @@ export function enhanceVisuals() {
   const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
   const projects = [...(grid?.querySelectorAll<HTMLElement>('.project-card') ?? [])];
   const status = document.querySelector<HTMLElement>('[data-filter-status]');
+  // Carry the list selection through native links, including a change of language.
+  const routedLinks = [...document.querySelectorAll<HTMLAnchorElement>(
+    '[data-work-grid] .project-card a, [data-back-work], [data-language-switch]'
+  )];
+  function linkFilters(category: string) {
+    for (const link of routedLinks) {
+      const url = new URL(link.href);
+      if (category === 'all') url.searchParams.delete('filter');
+      else url.searchParams.set('filter', category);
+      link.setAttribute('href', url.pathname + url.search + url.hash);
+    }
+  }
   for (const button of filters) {
     const filter = () => {
       if (!grid || button.getAttribute('aria-pressed') === 'true') return;
@@ -185,6 +197,11 @@ export function enhanceVisuals() {
       filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       const category = button.dataset.filter!;
       grid.dataset.activeFilter = category;
+      const url = new URL(location.href);
+      if (category === 'all') url.searchParams.delete('filter');
+      else url.searchParams.set('filter', category);
+      history.replaceState(history.state, '', url);
+      linkFilters(category);
       let count = 0;
       for (const card of projects) {
         card.hidden = category !== 'all' && !card.dataset.categories?.split(' ').includes(category);
@@ -211,6 +228,12 @@ export function enhanceVisuals() {
     cleanups.push(() => button.removeEventListener('click', filter));
   }
 
+  const incomingFilter = new URL(location.href).searchParams.get('filter');
+  if (incomingFilter && ['ai', 'software', 'experiments'].includes(incomingFilter)) {
+    if (grid) filters.find(button => button.dataset.filter === incomingFilter)?.click();
+    else if (document.querySelector('[data-back-work]')) linkFilters(incomingFilter);
+  }
+
   // The existing project contents list reports the section currently being read.
   // This is semantic position feedback, not a scroll animation or custom scroller.
   const contents = [...document.querySelectorAll<HTMLAnchorElement>('.project-aside nav a[href^="#"]')]
@@ -218,7 +241,7 @@ export function enhanceVisuals() {
     .filter((item): item is { link: HTMLAnchorElement; section: HTMLElement } => Boolean(item.section));
   function updateContents() {
     if (!contents.length || document.hidden || printing || printMedia.matches) return;
-    const readingLine = Math.min(innerHeight * 0.3, 220);
+    const readingLine = Math.min(innerHeight * 0.2, 150);
     let current = contents[0];
     for (const item of contents) {
       if (item.section.getBoundingClientRect().top <= readingLine) current = item;

@@ -45,7 +45,12 @@ async function inspectArtifact(directory, site, page, label) {
   const inputs = await Promise.all(files.filter((file) => file.endsWith('.html')).map(async (file) => ({
     file: posix(relative(directory, file)), html: await readFile(file, 'utf8'),
   })));
-  if (inputs.length !== 24) fail(label, null, 'html-count', `Expected 24 HTML files; found ${inputs.length}`);
+  const casePaths = inputs.filter(({file}) => file.startsWith('en/work/') && file !== 'en/work/index.html').map(({file}) => file.slice(2));
+  const expected = ['index.html', '404.html', ...['en','zh'].flatMap(lang =>
+    ['/index.html','/work/index.html','/about/index.html','/resume/index.html','/404/index.html', ...casePaths].map(path => lang + path))];
+  if (inputs.length !== expected.length || expected.some(file => !fileSet.has(file))) {
+    fail(label, null, 'html-routes', 'The bilingual page trees do not match');
+  }
   for (const file of files.filter((path) => /\.(?:html|js|xml)$/.test(path))) {
     const content = await readFile(file, 'utf8');
     if (/myu12@uci\.edu|Ice Playground|\/(?:en|zh)\/play\//i.test(content)) fail(label, posix(relative(directory, file)), 'retired-public-content', 'Old contact address or retired page appears in the public artifact');
@@ -274,10 +279,11 @@ const defaultDistUnchanged = configuredDir ? baselineFingerprint === defaultBuil
 if (configuredDir && !defaultDistUnchanged) fail('isolation', null, 'dist-fingerprint', 'Default dist changed or the pre-fixture baseline was not recorded');
 let preview;
 try {
-  const response = await fetch('http://127.0.0.1:4321/en/');
+  const url = (process.env.BASE_URL || 'http://127.0.0.1:4321') + '/en/';
+  const response = await fetch(url);
   const html = await response.text();
   const expected = await readFile(join(root, 'dist', 'en', 'index.html'), 'utf8');
-  preview = { url: 'http://127.0.0.1:4321/en/', status: response.status, matchesDefaultDist: html === expected, remainsNoindex: /<meta name="robots" content="noindex, nofollow">/.test(html) };
+  preview = { url, status: response.status, matchesDefaultDist: html === expected, remainsNoindex: /<meta name="robots" content="noindex, nofollow">/.test(html) };
   if (response.status !== 200 || !preview.matchesDefaultDist || !preview.remainsNoindex) fail('preview', '/en/', 'preview-isolation', 'Local preview differs from the expected default noindex build');
 } catch (error) { preview = { error: error.message }; fail('preview', '/en/', 'preview-unavailable', error.message); }
 const report = { generatedAt: new Date().toISOString(), scope: 'Static metadata, HTML/CSS local references, image targets, publication boundaries, isolated SITE_URL and dotenv config checks. Runtime interactions and real deployment are outside this audit.',

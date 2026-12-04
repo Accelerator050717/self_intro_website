@@ -287,7 +287,7 @@ test('language, main-page and project navigation retain exactly one live gradien
   await expect.poll(async () => (await probe(page)).draws).toBeGreaterThan(0);
   expect((await probe(page)).connected).toBe(1);
   await page.locator('.project-card a').first().click();
-  await expect(page).toHaveURL('/zh/work/goldencamp/');
+  await expect(page).toHaveURL('/zh/work/overcooked-ai/');
   await expect.poll(async () => (await probe(page)).draws).toBeGreaterThan(0);
   await expect(page.locator('[data-gradient-waves] canvas')).toHaveCount(1);
   expect((await probe(page)).connected).toBe(1);
@@ -332,7 +332,7 @@ test('coarse pointer renders low detail at DPR at most one and still allows navi
     await page.waitForTimeout(250);
     expect((await probe(page)).latest?.mouse).toEqual([0.5, 0.5]);
     await page.locator('.project-card a').first().tap();
-    await expect(page).toHaveURL('/zh/work/goldencamp/');
+    await expect(page).toHaveURL('/zh/work/overcooked-ai/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   } finally { await context.close(); }
 });
@@ -343,7 +343,7 @@ test('global pause works on non-home pages and survives normal page navigation',
   await page.waitForTimeout(100);
   await unchangedDraws(page);
   await page.locator('.project-card a').first().click();
-  await expect(page).toHaveURL('/en/work/goldencamp/');
+  await expect(page).toHaveURL('/en/work/overcooked-ai/');
   await expect.poll(async () => (await probe(page)).draws).toBeGreaterThan(0);
   await page.waitForTimeout(100);
   await unchangedDraws(page);
@@ -395,7 +395,7 @@ for (const failure of ['query', 'unavailable-context', 'initialization', 'contex
     await unchangedDraws(page);
     await expect(page.locator('main h1')).toBeVisible();
     await page.locator('.project-card a').first().click();
-    await expect(page).toHaveURL('/en/work/goldencamp/');
+    await expect(page).toHaveURL('/en/work/overcooked-ai/');
     expect(pageErrors).toEqual([]);
   });
 }

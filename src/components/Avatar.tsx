@@ -1,8 +1,9 @@
 import { Component, useCallback, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
 import { ui, type Lang } from '../i18n/ui';
-import { GREETING_MS, REDUCED_GREETING_MS, gestureTimeline, greetingFrames, greetingPhaseAt, parseRig, type AvatarRig, type GreetingPhase, type MovingJoint } from '../lib/avatar-motion';
+import { GREETING_MS, REDUCED_GREETING_MS, gestureTimeline, greetingFrames, greetingPhaseAt, phaseStarts, parseRig, type AvatarRig, type GreetingPhase, type MovingJoint } from '../lib/avatar-motion';
 import SceneFallback from './ice/SceneFallback';
 import AvatarJointSurface from './AvatarJointSurface';
+import { isHistoryNavigation } from '../lib/navigation';
 import '../styles/avatar-interaction.css';
 
 const HeroBricks = lazy(() => import('./ice/HeroBricks'));
@@ -24,6 +25,7 @@ export default function Avatar({ lang }: { lang: Lang }) {
   const [reduced, setReduced] = useState(true);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [historyNavigation] = useState(isHistoryNavigation);
   const [pageVisible, setPageVisible] = useState(true);
   const [phase, setPhase] = useState<GreetingPhase>('idle');
   const [accepted, setAccepted] = useState(0);
@@ -41,7 +43,6 @@ export default function Avatar({ lang }: { lang: Lang }) {
   const mounted = useRef(false);
   const animations = useRef<Animation[]>([]);
   const sequence = useRef(0);
-  const raf = useRef(0);
   const suspended = useRef(false);
   const printing = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -57,8 +58,6 @@ export default function Avatar({ lang }: { lang: Lang }) {
     for (const joint of [shoulder, elbow, wrist, head]) if (joint.current) joint.current.style.transform = '';
   }, []);
   const releaseResources = useCallback(() => {
-    if (raf.current) cancelAnimationFrame(raf.current);
-    raf.current = 0;
     timers.current.forEach(clearTimeout); timers.current = [];
     for (const animation of animations.current) animation.cancel();
     animations.current = [];
@@ -105,10 +104,9 @@ export default function Avatar({ lang }: { lang: Lang }) {
     const afterPrint = () => { printing.current = false; };
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
-    const idle = window.setTimeout(() => setSceneReady(true), 450);
     return () => {
       mounted.current = false;
-      clearTimeout(idle); observer.disconnect(); media.removeEventListener('change', update);
+      observer.disconnect(); media.removeEventListener('change', update);
       window.removeEventListener('ice-theme-change', theme);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('ice-pause-change', pausePreference);
@@ -121,29 +119,42 @@ export default function Avatar({ lang }: { lang: Lang }) {
   }, [cancelGesture]);
 
   useEffect(() => {
-    if (!sceneReady || sceneSettled) return;
-    const timeout = setTimeout(() => { setSceneTimedOut(true); setSceneSettled(true); }, 10000);
-    return () => clearTimeout(timeout);
-  }, [sceneReady, sceneSettled]);
+    // The character gets the first available frame. Once the ice scene starts,
+    // keep it mounted even if a visitor greets during environment preparation.
+    if (sceneReady || !ready || !visible || !pageVisible || phase !== 'idle') return;
+    const timer = window.setTimeout(() => setSceneReady(true), 450);
+    return () => clearTimeout(timer);
+  }, [ready, visible, pageVisible, phase, sceneReady]);
 
   useEffect(() => {
-    if (!visible || rig || resourceFailed) return;
+    if (!sceneReady || sceneSettled || !visible || !pageVisible) return;
+    const timeout = setTimeout(() => { setSceneTimedOut(true); setSceneSettled(true); }, 10000);
+    return () => clearTimeout(timeout);
+  }, [sceneReady, sceneSettled, visible, pageVisible]);
+
+  // Back may restore a deep scroll position. Decode cached layers immediately
+  // so scrolling back to the person has no new network or decode dependency.
+  const prepareRig = visible || historyNavigation;
+  useEffect(() => {
+    if (!prepareRig || rig || resourceFailed) return;
     let disposed = false;
     const controller = new AbortController();
     async function prepare() {
       try {
-        const response = await fetch(`${rigBase}rig.json`, { signal: controller.signal });
-        if (!response.ok) throw new Error('Avatar rig unavailable');
-        const nextRig = parseRig(await response.json());
-        await Promise.all(layerNames.map(async name => {
+        const metadata = fetch(`${rigBase}rig.json`, { signal: controller.signal }).then(async response => {
+          if (!response.ok) throw new Error('Avatar rig unavailable');
+          return parseRig(await response.json());
+        });
+        const layers = layerNames.map(async name => {
           const image = new Image(); image.src = `${rigBase}${name}.webp`; await image.decode();
-        }));
+        });
+        const [nextRig] = await Promise.all([metadata, ...layers] as const);
         if (!disposed) setRig(nextRig);
       } catch { if (!disposed) setResourceFailed(true); }
     }
     void prepare();
     return () => { disposed = true; controller.abort(); };
-  }, [visible, rig, resourceFailed]);
+  }, [prepareRig, rig, resourceFailed]);
 
   const sayHello = useCallback(() => {
     if (phaseRef.current !== 'idle' || !current.current.canTrigger || suspended.current || printing.current || document.hidden) return;
@@ -193,9 +204,14 @@ export default function Avatar({ lang }: { lang: Lang }) {
         const elapsed = typeof clock.currentTime === 'number' ? clock.currentTime : 0;
         const next = greetingPhaseAt(elapsed);
         if (phaseRef.current !== next) showPhase(next);
-        raf.current = requestAnimationFrame(trackPhase);
+        const nextBoundary = phaseStarts.find(time => time > elapsed);
+        if (nextBoundary !== undefined) {
+          timers.current.push(setTimeout(trackPhase, Math.max(16, nextBoundary - elapsed)));
+        }
       };
-      raf.current = requestAnimationFrame(trackPhase);
+      // Native timelines interpolate between these three semantic boundaries.
+      // Read their actual clock after waking; unlock only via all four promises.
+      timers.current.push(setTimeout(trackPhase, phaseStarts[0]));
       timers.current.push(setTimeout(() => { if (sequence.current === ticket) cancelGesture(); }, GREETING_MS + 2000));
       void Promise.all(created.map(animation => animation.finished)).then(finish).catch(() => {
         if (sequence.current === ticket) cancelGesture();
@@ -206,9 +222,7 @@ export default function Avatar({ lang }: { lang: Lang }) {
   const layer = (name: string) => <image href={`${rigBase}${name}.webp`} x="0" y="0" width="720" height="960" />;
   const origin = (joint: keyof AvatarRig['joints']) => ({ transformOrigin: `${rig!.joints[joint][0]}px ${rig!.joints[joint][1]}px` });
   const moving = phase !== 'idle';
-  // A ready character can greet before optional scene initialization. Defer the
-  // first shader compile while it is moving; keep an already settled scene mounted.
-  const mountScene = sceneReady && !sceneTimedOut && (sceneSettled || !moving);
+  const mountScene = sceneReady && !sceneTimedOut;
   return <div className={`avatar-exhibit ${reduced || !canTrigger ? 'is-still' : ''}`} data-ambient data-state={phase} data-greeting-count={accepted} data-rig={rig ? 'ready' : resourceFailed ? 'fallback' : 'loading'} data-action-ready={ready} data-scene-settled={sceneSettled}>
     <div className="brick-stage" aria-hidden="true">{mountScene ? <IceBoundary onFailure={onSceneSettled}><Suspense fallback={<SceneFallback />}><HeroBricks paused={backgroundPaused || reduced || !visible || !pageVisible || moving} dark={dark} onSettled={onSceneSettled} /></Suspense></IceBoundary> : <SceneFallback />}</div>
     <div className="person-wrap" onPointerMove={event => {

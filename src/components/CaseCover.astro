@@ -1,0 +1,96 @@
+---
+import type { Lang } from '../i18n/ui';
+import '../styles/case-covers.css';
+
+interface Props {
+  slug: string;
+  lang: Lang;
+  alt: string;
+  large?: boolean;
+}
+const { slug, lang, alt, large } = Astro.props;
+const zh = lang === 'zh';
+const base = '/media/projects/';
+const loading = large ? 'eager' : 'lazy';
+// An illustrative position. D4 can jump E5 to land on the empty F6.
+const pieces: Record<number, string> = { 8: 'away', 21: 'landing', 26: 'away', 28: 'away', 35: 'home', 42: 'home', 49: 'home', 51: 'home' };
+---
+<div class:list={['project-art', 'case-cover', `cover-${slug}`, {large}]} role="img" aria-label={alt}>
+  {slug === 'goldencamp' ? (
+    <>
+      <img class="spectrum-illustration game-still" src={base + 'goldencamp-cabin.webp'} width="853" height="479" alt={alt} loading={loading} decoding="async" />
+      <span class="source-tab">{zh ? 'Windows 实机 · v0.3' : 'Windows build · v0.3'}</span>
+    </>
+  ) : slug === 'overcooked-ai' ? (
+    <div class="spectrum-illustration kitchen-layout">
+      <div class="replay-monitor">
+        <div class="monitor-bar"><span>cramped_room</span><span>047 / 400</span></div>
+        <img src={base + 'overcooked-kitchen.webp'} width="500" height="400" alt={alt} loading={loading} decoding="async" />
+      </div>
+      <div class="partner-scores">
+        <span>{zh ? '配对均分' : 'Paired mean'}</span>
+        {['Greedy', 'Stay', 'Random'].map((name, index) => <div>
+          <small>{name}</small><b>{[218,180,171][index]}</b>
+          <i style={`--score:${[99,82,78][index]}%`}></i>
+        </div>)}
+      </div>
+    </div>
+  ) : slug === 'backtoit' ? (
+    <div class="spectrum-illustration resume-visual">
+      <div class="paper-behind" aria-hidden="true"><span>dx / dt</span></div>
+      <div class="recovery-window">
+        <div class="window-bar"><span>↪</span> BackToIt</div>
+        <img src={base + 'backtoit-next-step.webp'} width="392" height="257" alt={alt} loading={loading} decoding="async" />
+      </div>
+    </div>
+  ) : slug === 'course-survival-pack' ? (
+    <div class="spectrum-illustration study-visual" aria-hidden="true">
+      <div class="lecture-sheet">
+        <small>{zh ? '讲义 · §2' : 'Lecture notes · §2'}</small>
+        <strong>{zh ? '倒排索引' : 'Inverted index'}</strong>
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <div class="study-card">
+        <div class="study-card-head"><span>{zh ? '闪卡' : 'Flashcard'}</span><span>§2</span></div>
+        <strong>{zh ? '从词项能找到什么？' : 'What does a term point to?'}</strong>
+        <span class="source-chip">{zh ? '↗ 讲义第 2 节' : '↗ Lecture notes §2'}</span>
+      </div>
+    </div>
+  ) : slug === 'checkers-ai' ? (
+    <div class="spectrum-illustration gameboard-art" aria-hidden="true">
+      <div class="checkerboard">
+        {Array.from({length:64}, (_, index) => (
+          <span class:list={['square', {dark:(Math.floor(index / 8) + index % 8) % 2 === 1}]}>
+            {pieces[index] && <i class={pieces[index]}></i>}
+          </span>
+        ))}
+      </div>
+      <span class="board-notation">D4 × F6</span>
+    </div>
+  ) : slug === 'search-engine' ? (
+    <div class="spectrum-illustration search-visual" aria-hidden="true">
+      <div class="query-line"><span>⌕</span> software engineering</div>
+      <div class="rank-sheet">
+        <small>BM25</small>
+        <strong>{zh ? '软件工程学位' : 'Software engineering degree'}</strong>
+        <span>{zh ? 'UCI 学位项目页面' : 'UCI degree program'}</span>
+        <hr/>
+        <strong>{zh ? '软件工程研究' : 'Software engineering research'}</strong>
+      </div>
+    </div>
+  ) : (
+    <div class="spectrum-illustration submission-visual" aria-hidden="true">
+      <div class="submission-ticket earlier">
+        <small>{zh ? '首次提交' : 'First submission'}</small>
+        <strong>report-v1.pdf</strong><time>14:07</time>
+      </div>
+      <div class="submission-ticket current">
+        <div><small>{zh ? '再次提交' : 'Resubmission'}</small><span>✓</span></div>
+        <strong>report-v2.pdf</strong><time>14:19</time>
+      </div>
+    </div>
+  )}
+  {['course-survival-pack', 'checkers-ai', 'search-engine', 'canvas-submission'].includes(slug) && (
+    <span class="source-tab">{zh ? '案例示意' : 'Case illustration'}</span>
+  )}
+</div>

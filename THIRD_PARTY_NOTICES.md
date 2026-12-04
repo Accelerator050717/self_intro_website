@@ -94,3 +94,15 @@ were not incorporated in this revision. Existing React Bits / OGL notices here
 continue to apply. The ten user-linked pose PNG originals are private verification
 references and are not distributed with this repository. Research scope and URLs
 are recorded in `docs/VISUAL-SOURCES.md`.
+
+## Overcooked-AI replay graphics
+
+The complete frozen-policy replay and its two stills contain graphics rendered
+with the Overcooked-AI environment. The experiment locks that environment to
+commit `739950a079cdaed5a44fcc662efc40244c205d06`. The upstream MIT notice
+is distributed with the media, including attribution to the Center for
+Human-Compatible AI (2019). [Full notice](public/media/projects/overcooked-license.txt).
+
+The episode comes from Mingyang Yu's December 1 Double DQN work for the UCI
+CS 175 group project. Source and screenshot provenance for the original
+prototype and extension examples is in [Visual sources](docs/VISUAL-SOURCES.md).

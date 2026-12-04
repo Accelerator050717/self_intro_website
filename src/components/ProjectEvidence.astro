@@ -1,0 +1,95 @@
+---
+import type { Lang, Project } from '../data/content';
+import '../styles/project-evidence.css';
+
+const { project, lang } = Astro.props as { project: Project; lang: Lang };
+const zh = lang === 'zh';
+const base = '/media/projects/';
+// Rows are deliberately separated by evaluation protocol.
+const scores = [
+  { name: zh ? '旧 DQN · 20 个配对开局' : 'Earlier DQN · 20 paired starts', means: ['30', '120', '18'] },
+  { name: zh ? '新 DQN · 同 20 个开局' : 'New DQN · same 20 starts', means: ['218', '180', '171'] },
+  { name: zh ? '冻结后 · 50 个独立种子' : 'Frozen DQN · 50 fresh seeds', means: ['218.0', '180.0', '170.8'] },
+];
+const candidates = [
+  { name: zh ? '20 日动量' : '20-day momentum', net: '−11.31%', drawdown: '42.84%' },
+  { name: zh ? '中期趋势' : 'Medium-term trend', net: '−1.13%', drawdown: '37.56%' },
+  { name: zh ? '年度 Ridge' : 'Yearly Ridge', net: '−7.11%', drawdown: '42.23%' },
+  { name: zh ? '中期趋势，45% / 90% 仓位' : 'Trend, 45% / 90% exposure', net: '−3.03%', drawdown: '32.68%' },
+  { name: zh ? 'Ridge，45% / 90% 仓位' : 'Ridge, 45% / 90% exposure', net: '−9.77%', drawdown: '38.92%' },
+];
+---
+{project.slug === 'overcooked-ai' && (
+  <section class="case-evidence" aria-labelledby="team-scores">
+    <h2 id="team-scores">{zh ? '换搭档后的团队得分' : 'Team scores after a partner swap'}</h2>
+    <table class="score-table paired-scores">
+      <caption>{zh ? 'cramped_room，每局 400 步，每送达一份汤得 20 分。表中是每局团队均分。' : 'Mean team points per 400-step episode in cramped_room. Each delivered soup is worth 20 points.'}</caption>
+      <thead><tr>
+        <th scope="col">{zh ? '评估条件' : 'Evaluation'}</th>
+        {['Greedy', 'Stay', 'Random'].map(partner => <th scope="col">{partner}</th>)}
+      </tr></thead>
+      <tbody>{scores.map(row => <tr>
+        <th scope="row">{row.name}</th>{row.means.map(value => <td>{value}</td>)}
+      </tr>)}</tbody>
+    </table>
+    <p class="evidence-note">{zh
+      ? '前两行在每种队友下复用相同的 20 个开局。第三行在选定权重后，从标准位置出发，每种队友另跑 50 个种子。'
+      : 'The first two rows use the same 20 starts per partner. After selecting the weights, I tested each partner for another 50 seeds from the standard starting position.'}</p>
+    <figure class="replay-figure">
+      <video controls preload="none" playsinline width="804" height="400" poster={base + 'overcooked-poster.webp'} aria-label={zh ? '蓝方 DQN 与绿色 Greedy 队友，400 步完整无声回放' : 'Complete silent replay of the blue DQN with the green Greedy partner over 400 steps'}>
+        <source src={base + 'overcooked-greedy.mp4'} type="video/mp4" />
+        <track kind="captions" src={base + 'overcooked-en.vtt'} srclang="en" label="English" />
+        <track kind="captions" src={base + 'overcooked-zh.vtt'} srclang="zh" label="中文" />
+        <a href={base + 'overcooked-greedy.mp4'}>{zh ? '打开完整回放' : 'Open the full replay'}</a>
+      </video>
+      <figcaption><strong>{zh ? '第 48 步，第一份汤送达' : 'Step 48, the first soup arrives'}</strong>
+        {zh ? '种子 10000。绿色厨师往锅里补洋葱时，蓝色厨师把汤端出。第 389 步送出第十一份，终局 220 分。' : 'Seed 10000. As green adds an onion to the next pot, blue delivers the soup. Delivery eleven comes at step 389, bringing the team to 220 points.'}
+        <a class="replay-credit" href={base + 'overcooked-license.txt'}>{zh ? 'Overcooked-AI 游戏图形 · MIT' : 'Overcooked-AI game graphics · MIT'}</a>
+      </figcaption>
+    </figure>
+  </section>
+)}
+{project.slug === 'backtoit' && (
+  <section class="case-evidence" aria-labelledby="resume-example">
+    <h2 id="resume-example">{zh ? '上次我读到哪里了？' : 'Where did I leave off?'}</h2>
+    <p>{zh ? '这个自制示例里，读者已经推完了参数方程的导数，却还没弄清 dx/dt 为零时该怎么办。下面是 v0.1 扩展同一次保存与恢复的实际界面。' : 'In this example, I finished a parametric derivative but still had a question about dx/dt being zero. These two captures show the same task in the working v0.1 extension.'}</p>
+    <div class="checkpoint-pair">
+      <figure>
+        <img src={base + 'backtoit-save.webp'} width="395" height="558" loading="lazy" decoding="async" alt={zh ? '接着来的保存现场界面，已填写推导进度、卡住的问题以及重看例题 2 的下一步。' : 'The checkpoint editor in Chinese records the derivation, the open question, and the plan to revisit Example 2.'} />
+        <figcaption><strong>{zh ? '离开前 · 保存现场' : 'Before the break · save'}</strong>{zh ? '把卡住的地方和下一步一起记下。' : 'Save the sticking point alongside the next action.'}</figcaption>
+      </figure>
+      <figure>
+        <img src={base + 'backtoit-resume.webp'} width="395" height="520" loading="lazy" decoding="async" alt={zh ? '重新打开的恢复卡显示同一条下一步：回到例题 2，分别计算 dx/dt 与 dy/dt。' : 'The reopened recovery card highlights the same next step, calculating dx/dt and dy/dt separately for Example 2.'} />
+        <figcaption><strong>{zh ? '回来时 · 打开恢复卡' : 'On return · resume'}</strong>{zh ? '卡片保留原题、已读进度和资料入口。' : 'Reopen the original task with the same progress and saved material.'}</figcaption>
+      </figure>
+    </div>
+  </section>
+)}
+{project.slug === 'course-survival-pack' && (
+  <section class="case-evidence" aria-labelledby="flashcard-example">
+    <h2 id="flashcard-example">{zh ? '一张能回到讲义的闪卡' : 'A flashcard with a way back to the notes'}</h2>
+    <div class="source-example">
+      <blockquote id="lecture-excerpt" tabindex="-1">
+        <cite>{zh ? '示例讲义 · 检索基础 §2' : 'Example lecture notes · Retrieval §2'}</cite>
+        {zh ? '倒排索引把词项映射到包含该词项的文档编号列表。' : 'An inverted index maps a term to a list of document IDs containing that term.'}
+      </blockquote>
+      <details>
+        <summary>{zh ? '翻开闪卡：查一个词，索引会返回什么？' : 'Turn the card: What does looking up a term return?'}</summary>
+        <p>{zh ? '一组包含该词的文档编号。' : 'The IDs of documents that contain the term.'}</p>
+        <a href="#lecture-excerpt">{zh ? '回到讲义 §2' : 'Return to notes §2'}</a>
+      </details>
+    </div>
+    <p class="evidence-note">{zh ? '这是为本页编写的短讲义和交互示意，展示答案怎样指回原文。' : 'This short passage and interactive example were written for this page to show how an answer points back to its source.'}</p>
+  </section>
+)}
+{project.slug === 'ml-pipeline' && (
+  <section class="case-evidence" aria-labelledby="drawdown">
+    <h2 id="drawdown">{zh ? '30% 的回撤预算是一条真正的停止线' : 'The 30% drawdown budget was a stopping rule'}</h2>
+    <table class="score-table">
+      <caption>{zh ? 'v17 历史回测，2022–2023 年动态股票池，假设单边成本为 10 个基点。' : 'v17 historical backtest on the 2022–2023 changing stock universe, assuming a one-way cost of 10 basis points.'}</caption>
+      <thead><tr><th scope="col">{zh ? '主动候选' : 'Active candidate'}</th><th scope="col">{zh ? '净年化' : 'Net annualized'}</th><th scope="col">{zh ? '最大回撤' : 'Max. drawdown'}</th></tr></thead>
+      <tbody>{candidates.map(candidate => <tr><th scope="row">{candidate.name}</th><td>{candidate.net}</td><td>{candidate.drawdown}</td></tr>)}</tbody>
+    </table>
+    <p class="evidence-note">{zh ? '最低回撤也达到 32.68%。五个候选都超过预算，我决定保留这次失败记录，停止升级。' : 'Even the smallest drawdown reached 32.68%. All five crossed the budget, so I kept the failure record and stopped the upgrade.'}</p>
+  </section>
+)}

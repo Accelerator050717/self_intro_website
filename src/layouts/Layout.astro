@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import '../styles/spectrum.css';
 import '../styles/waves-site.css';
+import '../styles/portfolio.css';
 import SiteWaves from '../components/waves/SiteWaves';
 import '@fontsource-variable/manrope';
 import Icon from '../components/Icon.astro';
@@ -22,6 +23,7 @@ const canonical = siteUrl ? new URL(pathname, siteUrl).href : null;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    {pathname === route(lang) && <link rel="preload" href="/images/avatar/rig/rig.json" as="fetch" crossorigin="anonymous" />}
     <!-- Opt in before pagereveal, including when external styles arrive later. -->
     <style is:inline data-navigation-opt-in>@view-transition { navigation: auto; }</style>
     <script is:inline>
@@ -56,6 +58,9 @@ const canonical = siteUrl ? new URL(pathname, siteUrl).href : null;
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta property="og:image" content={siteUrl ? `${siteUrl}/images/share.png` : '/images/share.png'} />
     {indexable && <meta property="og:url" content={canonical!}/>}
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content={lang === 'en' ? "Mingyang Yu's engineering portfolio, with his blue-haired figure and ice bricks" : '余明阳的工程作品集，蓝发公仔站在冰积木上'}/>
     <meta name="twitter:card" content="summary_large_image" />
     <title>{title}</title>
   </head>
@@ -65,7 +70,7 @@ const canonical = siteUrl ? new URL(pathname, siteUrl).href : null;
         <img class="waves-still-light" src="/images/waves/light.webp" alt="" width="1440" height="1000" />
         <img class="waves-still-dark" src="/images/waves/dark.webp" alt="" width="1440" height="1000" />
       </div>
-      <SiteWaves client:load />
+      <SiteWaves client:idle={{ timeout: 600 }} />
     </div>
     <a class="skip-link" href="#main">{t.skip}</a>
     <header class="site-header wrap">

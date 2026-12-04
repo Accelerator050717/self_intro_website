@@ -1,88 +1,62 @@
 # Mingyang Yu · Ice Bricks
 
-Astro + TypeScript 双语个人网站，React 用于全站波浪背景及首页互动。保留用户原蓝发黑衣人物，使用五张保真分层图片实现肩、肘、手腕和头部独立动作；展台是带实体厚度、圆柱凸点和透射材质的 Three.js 冰积木。
+余明阳的中英双语工程作品集。首页精选 Overcooked-AI、BackToIt、医生端 AI 助手与 GoldenCamp。作品列表收录 12 项，支持分类筛选。每项共用中英文 slug，切换语言会留在同一案例。关于页与可打印的网页简历共享教育、实习和公开联系信息。
 
-当前全站使用用户指定的 React Bits GradientWaves + OGL：单个固定视口背景、原样波形 GLSL、青蓝波浪和独立深色配色。桌面浅色严格使用用户示例参数；手机保留动态并使用 low 质量。六项目内容与两套主题保留。本轮改进人物动作与锁定、作品筛选的连续位置过渡、封面细微视差、正文阅读导航及冰积木指针反馈。来源与许可见 [VISUAL-SOURCES.md](docs/VISUAL-SOURCES.md)，当前验收见 [AVATAR-INTERACTION.md](docs/AVATAR-INTERACTION.md)；[GradientWaves 交付记录](docs/GRADIENT-WAVES.md)和[上一轮视觉记录](docs/VISUAL-UPGRADE.md)保留。
+[中文入口](https://self-intro-website.pages.dev/zh/) · [English](https://self-intro-website.pages.dev/en/) · [作品事实与公开来源](docs/CONTENT_FACTS.md)
 
 ## 本地启动
 
-已验证环境：Windows、Node.js 24.14.1、npm 11.11.0。使用 Node.js 24 LTS，在项目根目录执行：
+项目使用 Astro、React、TypeScript 和 npm 锁文件，Node.js 版本要求见 `package.json`。初次克隆后在项目根目录运行：
 
 ```powershell
 npm.cmd ci
-.\start-site.ps1
-```
-
-默认地址为 `http://127.0.0.1:4321/en/`，中文为 `/zh/`。脚本会构建、检查本项目已有服务并输出实际地址；端口被其他程序占用时选择空闲端口。服务只绑定本机。开发或手动预览：
-
-```powershell
-npm.cmd run dev -- --port 4321
-# 或先构建再预览
 npm.cmd run build
 npm.cmd run preview -- --port 4321
 ```
 
-Astro 后台服务可在项目目录用 `npx.cmd astro preview status` / `npx.cmd astro preview stop` 查询或停止；开发模式对应 `astro dev status/stop`。
+预览绑定到本机。打开 [中文首页](http://127.0.0.1:4321/zh/) 或 [英文首页](http://127.0.0.1:4321/en/)。使用 `.\start-site.ps1` 也可以构建并寻找可用端口，以脚本输出的实际地址为准。开发时可运行 `npm.cmd run dev`。
 
-## 内容和结构
+## 内容与互动
 
-24 个 HTML：中英文首页、Work、About、Résumé、六个项目详情、各语言 404，另有根跳转页和根 404。导航为 Work / About / Résumé。Play 已删除，旧地址返回本地 404；GoldenCamp 和 Experiments 项目分类保留。
-
-| 维护项 | 文件 |
+| 入口 | 内容和维护位置 |
 | --- | --- |
-| 双语个人事实、经历、六个项目 | `src/data/content.ts` |
-| 唯一公开联系配置 | `src/data/site-config.ts` |
-| 界面文字与语言路由 | `src/i18n/ui.ts` |
-| 人物状态、资源降级、输入响应 | `src/components/Avatar.tsx` |
-| 3.4 秒独立关节、阶段与速度变化 | `src/lib/avatar-motion.ts` |
-| 原服装色肩肘接缝背片 | `src/components/AvatarJointSurface.tsx` |
-| 五层衍生图和关节点 | `public/images/avatar/rig/` |
-| 首页实体冰积木及 SVG 降级 | `src/components/ice/` |
-| 主题、响应式、打印 | `src/styles/global.css` |
-| 既有冰川色彩与卡片交互 | `src/styles/spectrum.css` |
-| 全视口波浪、GL 生命周期与示例参数 | `src/components/waves/` |
-| 内容层叠、局部阅读底板与打印 | `src/styles/waves-site.css` |
-| 项目概念图与两套主题 | `src/components/ProjectArt.astro`、`src/styles/project-art.css` |
-| 卡片指针、首次入场与全站暂停 | `src/scripts/visual-effects.ts` |
+| `/en/`、`/zh/` | 首页四项由 `src/data/content.ts` 的 `featuredProjects` 指定。 |
+| `/{lang}/work/` | `workProjects` 管理完整作品顺序。六个原项目详情沿用原地址。Play 旧地址返回 404。 |
+| `/{lang}/work/{slug}/` | 每项含个人工作或团队分工、结果与范围。`ProjectEvidence.astro` 展示回放、得分表、扩展截图和出处闪卡；媒体位于 `public/media/projects/`。 |
+| `/{lang}/about/`、`/{lang}/resume/` | 共用 `education` 和 `experiences`；`resumeProjects` 独立维护打印版精选。简历可打印或另存 PDF。 |
+| 联系入口 | `src/data/site-config.ts` 统一管理公开邮箱，支持邮件链接和复制。 |
 
-人物只通过点击／触摸本体，或键盘聚焦后 Enter／Space 触发，没有自动欢迎或人物区独立按钮。严格经历 idle → preparing → raising → waving → recovering → idle；同步锁定后，动作中输入无效，最后一个关节归零并释放动画后才能再触发。人物素材就绪独立于冰积木 WebGL。顶栏暂停控制长期背景，仍允许主动的有限人物动作；减少动态效果提供有限静态回应。隐藏、离屏、打印、卸载和动画异常清理关节与锁定。角色是二维原图分层动画，手保持原图微握造型，十张参考图用于姿态与遮挡约束，未逐图切换、未宣称三维动作提取。
+原蓝发黑衣公仔由五个注册图层组成。点击或触摸人物本体、键盘 Enter / Space 均可触发约 3.4 秒的问候。肩、肘、手腕和头部独立运动，所有关节归零后才接受下一次输入。冰积木的厚度与圆柱凸点由 Three.js 绘制，WebGL 降级时使用 SVG。
 
-联系邮箱统一为 `yumin050717@gmail.com`，支持真实 mailto、精确复制与失败时选中文本。简历提供浏览器打印；没有虚构正式 PDF 下载。其他内容不连接公司后端、不含患者资料或业务源码。
+全站使用单个固定视口 GradientWaves / OGL 画布。桌面浅色采用指定的波形和颜色，深色和移动端使用同一波形。顶栏控制长期背景动画，网页尊重减少动态偏好，打印时移除背景。
+
+- [人物动作与输入处理](docs/AVATAR-INTERACTION.md)
+- [波浪背景设计记录](docs/GRADIENT-WAVES.md)
+- [视觉来源与许可](docs/VISUAL-SOURCES.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
 ## 验证
 
 ```powershell
-$env:REPORT_DIRECTORY='docs/reports/avatar-interaction'
-$env:SCREENSHOT_DIRECTORY='docs/screenshots/avatar-interaction/after'
+$env:REPORT_DIRECTORY='.verification/portfolio-dec'
+New-Item -ItemType Directory -Force $env:REPORT_DIRECTORY | Out-Null
 npm.cmd run check
 npm.cmd run lint
 npm.cmd test
 npm.cmd run build
 npx.cmd playwright install chromium
 npm.cmd run test:e2e
-node tests/ice-browser-check.mjs
-node scripts/audit-site.mjs
-node scripts/check-static.mjs
-node scripts/check-runtime-assets.mjs
-node scripts/check-print.mjs
 ```
 
-本轮新增证据脚本（基线应在修改前运行，勿把当前版本写为旧基线）：
+E2E 可通过 `PREVIEW_PORT` 指定生产预览端口。做新旧配对性能测量时，先分别保存对应版本的生产构建并开启两个本机预览，再独立运行：
 
 ```powershell
-node scripts/record-avatar-interaction.mjs after
-node scripts/measure-gradient-motion.mjs after
-node scripts/audit-gradient-performance.mjs after
+node scripts/audit-portfolio-motion.mjs paired http://127.0.0.1:4441 http://127.0.0.1:4442
 ```
 
-为保留历史审计文件，使用上面的 avatar-interaction 输出目录。录制脚本只对本轮独立目录输出，已完成的录屏不会覆盖；提取视频帧需要可用 ffmpeg，详见脚本。完整手势与页面动效测试均在 `test:e2e` 中。旧 capture/record-visual-upgrade、record-avatar、record-gradient-waves 脚本为各自历史版本的复现工具，不代表当前人物控件。
+性能测试应避开并发浏览器任务。旧版截图与录屏归档在 `docs/screenshots/`、`docs/evidence/`，本轮机器级审计单独保存在 `.verification/portfolio-dec/`。
 
-浏览器审计使用本机 4321 服务。录屏是实际点击/触屏触发，不对动画时间轴跳帧或加速。性能采样应单独运行，避免并发测试争抢 CPU；使用当前 REPORT_DIRECTORY 保存本轮各三次 Lighthouse 和连续动画测量。实际结果、环境和限制见 [AVATAR-INTERACTION.md](docs/AVATAR-INTERACTION.md)；历次验收入口见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)。
+## 发布配置
 
-## 公开边界
+Cloudflare Pages 项目使用仓库根目录的 `npm run build` 和 `dist`。正式构建使用 `SITE_URL=https://self-intro-website.pages.dev` 生成 canonical、语言替代和 sitemap。本地默认省略该变量，输出禁止索引的预览。Git 分支上的提交与 Pages 当前生产部署分别核对，独立工作分支用于交付与审阅。
 
-仅同步此网站源码、必要优化网页素材和精选验收证据。原始 PNG、私人提示词、环境真值、本机快照、模型、依赖、构建输出、巨大的浏览器 trace 均忽略，不进入仓库。直接 clone 后只需 Node/npm 即可构建；不需要私有原图、Python 或抠图模型。可选素材复现见 [ASSETS.md](docs/ASSETS.md) 和 [REVISION-ASSETS.md](docs/REVISION-ASSETS.md)。
-
-本轮从 `feat/gradient-waves-background` 的 `119a819` 及当前工作区继续，只推送 `codex/avatar-interaction-revision` 源码分支，不覆盖 `main`、不部署网站。未配置 `SITE_URL` 时维持 `noindex, nofollow` 和 robots 禁止抓取，无 sitemap/canonical。真实域名与公开部署需要另行确定；不要用测试域名冒充上线。
-
-当前动作与维护入口见 [AVATAR-INTERACTION.md](docs/AVATAR-INTERACTION.md)。[HANDOFF.md](docs/HANDOFF.md)、[REVISION-AVATAR.md](docs/REVISION-AVATAR.md)保留为早期人物修订记录。
+公开版本只包含网站源代码、优化衍生素材、可分享的项目证据与署名。原始人物图、私人提示词、环境配置、公司资料和机器报告保留在站外。直接克隆网站仓库即可构建。

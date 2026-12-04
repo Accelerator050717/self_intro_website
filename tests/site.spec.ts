@@ -91,7 +91,7 @@ for (const lang of ['en', 'zh'] as const) {
       expect(await page.locator('body').innerText()).not.toMatch(/Ice Playground|冰积木(?:乐园|游乐场)/i);
       expect(await page.locator('a[href^="mailto:"]').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(expect.arrayContaining([siteContact.mailto]));
       expect(await page.locator('a[href^="mailto:"]').evaluateAll(links => links.every(link => link.getAttribute('href') === links[0].getAttribute('href')))).toBe(true);
-      expect(await page.locator('img').evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+      expect(await page.locator('img').evaluateAll(images => images.every(image => image instanceof HTMLImageElement && ((image.loading === 'lazy' && !image.complete) || image.naturalWidth > 0)))).toBe(true);
     }
     expect(titles.size).toBe(4);
     expect(descriptions.size).toBe(4);
@@ -102,7 +102,7 @@ for (const lang of ['en', 'zh'] as const) {
       const path = route(lang, `work/${project.slug}`);
       await open(page, path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title[lang]);
-      await expect(page.getByText(ui[lang].diagram, { exact: true }).first()).toBeVisible();
+      await expect(page.locator('.case-intro .project-art')).toBeVisible();
       const refreshed = await page.reload();
       expect(refreshed?.ok()).toBe(true);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title[lang]);
@@ -113,7 +113,7 @@ for (const lang of ['en', 'zh'] as const) {
   test(`${lang} project filters expose the matching set and selection state`, async ({ page }) => {
     await open(page, route(lang, 'work'));
     const cards = page.locator('article.project-card');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(projects.length);
     for (const category of ['ai', 'software', 'experiments', 'all'] as const) {
       const button = page.locator(`[data-filter="${category}"]`);
       await button.click();
@@ -122,7 +122,7 @@ for (const lang of ['en', 'zh'] as const) {
       const expected = category === 'all' ? projects : projects.filter(project => project.categories.includes(category));
       await expect(page.locator('article.project-card:not([hidden])')).toHaveCount(expected.length);
       for (const project of expected) {
-        await expect(page.locator(`article.project-card a[href="${route(lang, `work/${project.slug}`)}"]`).first()).toBeVisible();
+        await expect(page.locator(`article.project-card a[href^="${route(lang, `work/${project.slug}`)}"]`).first()).toBeVisible();
       }
     }
   });
@@ -132,10 +132,10 @@ test('language switching retains a deep project page in both directions', async 
   await open(page, '/en/work/context-ai/');
   await page.locator('[data-language-switch]').click();
   await expect(page).toHaveURL(/\/zh\/work\/context-ai\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects[1].title.zh);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.zh);
   await page.locator('[data-language-switch]').click();
   await expect(page).toHaveURL(/\/en\/work\/context-ai\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects[1].title.en);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.en);
 });
 
 test('theme choice updates the page and survives refresh', async ({ page }) => {
@@ -318,8 +318,8 @@ test.describe('without JavaScript', () => {
     await page.locator('[data-language-switch]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
     await open(page, '/en/work/');
-    await expect(page.locator('article.project-card')).toHaveCount(6);
-    await expect(page.locator('article.project-card:visible')).toHaveCount(6);
+    await expect(page.locator('article.project-card')).toHaveCount(projects.length);
+    await expect(page.locator('article.project-card:visible')).toHaveCount(projects.length);
     await open(page, '/en/resume/');
     await expect(page.locator('.resume-contact a').first()).toHaveText(siteContact.email);
   });

@@ -22,8 +22,9 @@ export function parseRig(value: unknown): AvatarRig {
 }
 
 // Idle is assigned only after ALL joint promises resolve and pose cleanup.
+export const phaseStarts = [320, 1140, 2500] as const;
 export function greetingPhaseAt(elapsed: number, reduced = false): Exclude<GreetingPhase, 'idle'> {
-  const [raising, waving, recovering] = reduced ? [80, 160, 320] : [320, 1140, 2500];
+  const [raising, waving, recovering] = reduced ? [80, 160, 320] : phaseStarts;
   if (elapsed < raising) return 'preparing';
   if (elapsed < waving) return 'raising';
   if (elapsed < recovering) return 'waving';

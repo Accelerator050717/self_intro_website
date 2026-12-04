@@ -88,7 +88,7 @@ try {
         wavesHidden: [...document.querySelectorAll('.site-waves')].every(node => getComputedStyle(node).display === 'none'),
         gradientMotion: document.querySelector('.gradient-waves-container')?.getAttribute('data-motion') ?? null,
         projects: document.querySelectorAll('.resume-project').length,
-        projectTitles: [...document.querySelectorAll('.resume-project h3')].map(node => node.textContent?.trim()),
+        projectTitles: [...document.querySelectorAll('.resume-project .resume-print-link')].map(node => node.textContent?.trim()),
         sectionHeadings: [...document.querySelectorAll('.resume-sheet h2')].map(node => node.textContent?.trim()),
         contactLinks: [...document.querySelectorAll('.resume-contact a')].map(node => ({ text: node.textContent, href: node.getAttribute('href') })),
         emailLinks: [...document.querySelectorAll('a[href^="mailto:"]')].map(node => node.getAttribute('href')),
@@ -103,7 +103,7 @@ try {
         assert.equal(result.gradientMotion, 'paused', `${lang}: gradient must report paused in print`);
         assert.equal(wavesPrint.additionalDrawCalls, 0, `${lang}: gradient must stop actual GL drawing in print`);
       }
-      assert.equal(result.projects, 6, `${lang}: all six projects must remain`);
+      assert(result.projects > 0 && new Set(result.projectTitles).size === result.projects, `${lang}: print selection should contain distinct cases`);
       assert.equal(result.overflow, false, `${lang}: print layout must not overflow`);
       assert(result.contactLinks.some(link => link.text === siteContact.email && link.href === siteContact.mailto), `${lang}: exact shared email text and mailto are required`);
       assert(result.emailLinks.every(href => href === siteContact.mailto), `${lang}: all mailto links must use the shared address`);

@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const baseURL = 'http://127.0.0.1:4321';
+const baseURL = process.env.BASE_URL || 'http://127.0.0.1:4321';
 const scenarios = [];
 for (const lang of ['en', 'zh']) {
   for (const theme of ['light', 'dark']) {
@@ -13,13 +13,13 @@ for (const lang of ['en', 'zh']) {
     }
   }
 }
-for (const path of ['/en/work/', '/en/about/', '/en/resume/', '/en/work/context-ai/', '/zh/work/yunxinyi/', '/en/404/']) {
+for (const path of ['/en/work/', '/en/about/', '/en/resume/', '/en/work/context-ai/', '/zh/work/yunxinyi/', '/en/work/overcooked-ai/', '/zh/work/backtoit/', '/en/work/course-survival-pack/', '/en/404/']) {
   scenarios.push({ path, theme: 'light', mobile: false, paused: false });
 }
 
 const reportDirectory = process.env.REPORT_DIRECTORY || 'docs/reports';
 mkdirSync(reportDirectory, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL });
 const reports = [];
 try {
   for (const scenario of scenarios) {

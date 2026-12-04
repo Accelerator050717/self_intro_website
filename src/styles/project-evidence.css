@@ -1,0 +1,35 @@
+@layer components {
+  .case-evidence { min-width: 0; }
+  .score-table {
+    width: 100%; border-collapse: collapse; color: var(--ink);
+    font-variant-numeric: tabular-nums; font-size: clamp(12px, 1.3vw, 16px);
+  }
+  .score-table caption { text-align: left; padding-bottom: 13px; font-size: 14px; line-height: 1.65; color: var(--muted); }
+  .score-table th, .score-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); }
+  .score-table th:first-child { padding-left: 0; text-align: start; }
+  .score-table td, .score-table thead th:not(:first-child) { text-align: end; }
+  .score-table tbody th { font-weight: 550; }
+  .paired-scores tbody tr:last-child { border-top: 2px solid var(--accent); }
+  .project-sections .evidence-note { margin: 12px 0 22px; color: var(--muted); font-size: 13px; }
+  .case-evidence figure { margin: 0; }
+  .case-evidence figcaption {
+    display: block; margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.65;
+  }
+  .case-evidence figcaption strong { display: block; color: var(--ink); margin-bottom: 3px; font-size: 15px; }
+  .replay-figure video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #16222a; }
+  .replay-credit { display: block; width: fit-content; margin-top: 4px; color: var(--accent); text-decoration: underline; }
+  .checkpoint-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .checkpoint-pair img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #f5f9fb; }
+  .source-example { display: grid; gap: 12px; }
+  .source-example blockquote, .source-example details { margin: 0; padding: 17px 20px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); line-height: 1.7; }
+  .source-example blockquote { scroll-margin-top: 110px; border-inline-start: 3px solid var(--accent); }
+  .source-example blockquote:target { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .source-example cite { display: block; margin-bottom: 9px; color: var(--muted); font-weight: 600; line-height: 1.5; font-size: 12px; font-style: normal; }
+  .source-example summary { cursor: pointer; font-weight: 650; }
+  .source-example details p { margin: 12px 0 5px; }
+  .source-example a { color: var(--accent); text-decoration: underline; }
+  @media (max-width: 540px) {
+    .checkpoint-pair { grid-template-columns: 1fr; gap: 24px; max-width: 330px; }
+    .score-table th, .score-table td { padding: 10px 4px; }
+  }
+}

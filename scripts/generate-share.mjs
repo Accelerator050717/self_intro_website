@@ -86,8 +86,8 @@ try {
   </style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <text x="82" y="161" fill="#526a80" font-size="22" font-weight="500">UC Irvine · Computer Science</text>
     <text x="77" y="267" fill="#172c40" font-size="77" font-weight="700" letter-spacing="-2">Mingyang Yu</text>
-    <text x="82" y="357" fill="#365b7b" font-size="36" font-weight="500">Building ideas,</text>
-    <text x="82" y="403" fill="#365b7b" font-size="36" font-weight="500">one block at a time.</text>
+    <text x="82" y="357" fill="#365b7b" font-size="36" font-weight="500">Engineering portfolio</text>
+    <text x="82" y="403" fill="#365b7b" font-size="36" font-weight="500">Applied AI &amp; software</text>
   </svg></body></html>`);
   await page.evaluate(async () => { await document.fonts.load('700 77px "Share Manrope"'); await document.fonts.ready; });
   if (!await page.evaluate(() => document.fonts.check('700 77px "Share Manrope"'))) {

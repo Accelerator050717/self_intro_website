@@ -30,7 +30,7 @@ test('bounded spotlight and cover tilt follow mouse without moving link or title
   await card.focus();
   expect(await card.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/en/work/goldencamp/');
+  await expect(page).toHaveURL('/en/work/overcooked-ai/');
 });
 
 test('pause controls ambient motion and card tracking across navigation; resume restores', async ({ page }) => {
@@ -108,7 +108,7 @@ test('touch keeps stable covers and low-detail waves while preserving actual arm
     await expect(card).not.toHaveAttribute('data-tracking');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await card.tap();
-    await expect(page).toHaveURL('/en/work/goldencamp/');
+    await expect(page).toHaveURL('/en/work/overcooked-ai/');
   } finally { await context.close(); }
 });
 
@@ -154,14 +154,14 @@ test('no JavaScript still exposes all four covers, text, mail and native links',
     expect(await page.locator('.project-card').evaluateAll(items => items.every(el => getComputedStyle(el).opacity === '1' && getComputedStyle(el).visibility === 'visible'))).toBe(true);
     await expect(page.locator('.email-address')).toHaveAttribute('href', 'mailto:yumin050717@gmail.com');
     await page.locator('[data-light-card]').first().click();
-    await expect(page).toHaveURL('/zh/work/goldencamp/');
+    await expect(page).toHaveURL('/zh/work/overcooked-ai/');
   } finally { await context.close(); }
 });
 
 test('history return retains card input and a cached pagehide does not consume final cleanup', async ({ page }) => {
   await page.goto('/en/work/');
   await page.locator('[data-light-card]').first().click();
-  await expect(page).toHaveURL('/en/work/goldencamp/');
+  await expect(page).toHaveURL('/en/work/overcooked-ai/');
   await page.goBack();
   await expect(page).toHaveURL('/en/work/');
   const card = page.locator('[data-light-card]').first();

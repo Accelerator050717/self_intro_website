@@ -1,13 +1,16 @@
 ---
+import CaseCover from './CaseCover.astro';
 import type { Lang } from '../i18n/ui';
 import '../styles/project-art.css';
 
-const { slug, lang = 'en', large = false } = Astro.props as {
+const { slug, lang = 'en', large = false, alt } = Astro.props as {
   slug: string;
   lang?: Lang;
   large?: boolean;
+  alt: string;
 };
 const zh = lang === 'zh';
+const hasCaseCover = ['overcooked-ai', 'backtoit', 'course-survival-pack', 'checkers-ai', 'search-engine', 'canvas-submission', 'goldencamp'].includes(slug);
 const labels: Record<string, string[]> = {
   'context-ai': zh
     ? ['结构化资料', '共享上下文', '摘要', '后续问答']
@@ -22,7 +25,8 @@ const id = `spectrum-${slug}-${large ? 'detail' : 'card'}`;
 const paint = (name: string) => `url(#${id}-${name})`;
 ---
 
-<div class:list={['project-art', 'spectrum-art', `art-${slug}`, { large }]} aria-hidden="true">
+{hasCaseCover ? <CaseCover {slug} {lang} {alt} {large} /> : (
+<div class:list={['project-art', 'spectrum-art', `art-${slug}`, { large }]} role="img" aria-label={alt}>
   <svg class="spectrum-illustration" viewBox="0 0 640 400" fill="none" focusable="false">
     <defs>
       <linearGradient id={`${id}-surface`} x1="0" y1="0" x2="1" y2="1">
@@ -34,69 +38,14 @@ const paint = (name: string) => `url(#${id}-${name})`;
         <stop stop-color="var(--art-bright)" stop-opacity=".95" />
         <stop offset="1" stop-color="var(--art-panel)" stop-opacity=".8" />
       </linearGradient>
-      <linearGradient id={`${id}-ice`} x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#8de6ed" />
-        <stop offset=".48" stop-color="#64abd8" />
-        <stop offset="1" stop-color="#5174b4" />
-      </linearGradient>
       <linearGradient id={`${id}-signal`} x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#8ce3eb" />
         <stop offset=".55" stop-color="#579de8" />
         <stop offset="1" stop-color="#938ad6" />
       </linearGradient>
-      <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#ffdf94" />
-        <stop offset="1" stop-color="#d29c4d" />
-      </linearGradient>
     </defs>
 
-    {slug === 'goldencamp' ? (
-      <g class="spectrum-camp">
-        <g class="art-contours" stroke="var(--art-line)" stroke-width="1.5">
-          <path d="M33 244c54-76 173-146 291-155s232 65 280 137" />
-          <path d="M52 266c59-69 168-127 273-134s203 50 260 115" />
-          <path d="M82 289c87-58 155-85 243-88s175 25 232 68" />
-        </g>
-        <ellipse cx="323" cy="325" rx="215" ry="34" fill="var(--art-shadow)" opacity=".13" />
-        <path d="m102 230 202-104 237 101-214 116Z" fill={paint('surface')} stroke="var(--art-bright)" stroke-width="2" />
-        <path d="m102 230 225 113v31L102 258Z" fill="#589bb8" />
-        <path d="m327 343 214-116v31L327 374Z" fill="#347796" />
-        <path d="m111 236 216 107 205-110" stroke="#b9f0f3" stroke-opacity=".8" stroke-width="2" />
-        <path d="m112 260 214 108m25-43v33m40-55v32m42-57v33m42-58v32" stroke="#b9f0f3" stroke-opacity=".25" stroke-width="2" />
-        <path d="m145 205 65-125 87 135-84 32Z" fill={paint('ice')} />
-        <path d="m210 80 3 167 84-32Z" fill="#4f83b0" />
-        <path d="m186 126 24-46 31 48-22-11-12 18-9-10Z" fill="#eefbff" />
-        <path d="m205 155 5-75 3 167" stroke="#a4e7f0" stroke-opacity=".8" stroke-width="2" />
-        <path d="m308 194 58-105 87 132-70 34Z" fill="#a4e5ec" />
-        <path d="m366 89 17 166 70-34Z" fill="#689ac4" />
-        <path d="m344 129 22-40 27 40-23-9-8 12-8-9Z" fill="#effdff" />
-        <path d="m126 237 52-17 52 24-45 21Z" fill="#9ce9ed" fill-opacity=".8" />
-        <path d="m145 239 28-8 30 14-18 10m-25-12 28 8" stroke="#dcffff" stroke-width="2" stroke-linecap="round" />
-        <path d="M194 287c27-18 71-19 103-6s69 13 87-6 42-37 69-31" stroke="#fff4d4" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 13" opacity=".75" />
-        <path d="m216 247 69-85 71 107-70 39Z" fill={paint('gold')} />
-        <path d="m285 162 1 146 70-39Z" fill="#c58c43" />
-        <path d="m238 258 37-57 1 88Z" fill="#304a5d" />
-        <path d="m216 247 69-85 71 107m-71-107 1 146" stroke="#fff0bf" stroke-width="2" stroke-linejoin="round" />
-        <path d="m208 254 7-8m140 25 14 5" stroke="#587c88" stroke-width="3" stroke-linecap="round" />
-        <g transform="translate(392 256)">
-          <path d="m0 0 27-14 27 14-27 16Z" fill="#ffe7a4" />
-          <path d="m0 0 27 16v24L0 24Z" fill="#c18c40" />
-          <path d="m27 16 27-16v24L27 40Z" fill="#e7b356" />
-          <path d="m10-1 16-8 17 9-16 9Z" fill="#fff2c6" />
-        </g>
-        <g transform="translate(461 221) scale(.65)">
-          <path d="m0 0 27-14 27 14-27 16Z" fill="#ffe7a4" />
-          <path d="m0 0 27 16v24L0 24Z" fill="#c18c40" />
-          <path d="m27 16 27-16v24L27 40Z" fill="#e7b356" />
-        </g>
-        <path d="M449 149v48m0-48 36 12-36 12" stroke="#365a70" stroke-width="3" stroke-linejoin="round" />
-        <path d="m452 151 29 10-29 10Z" fill="#edd394" />
-        <g fill="#458b9b" stroke="#b7e8ec" stroke-width="1.5">
-          <path d="m145 169 16-40 18 40Zm-7 20 23-43 24 43Z" />
-          <path d="m481 188 15-36 17 36Zm-8 18 23-41 24 41Z" />
-        </g>
-      </g>
-    ) : slug === 'context-ai' ? (
+    {slug === 'context-ai' ? (
       <g class="spectrum-context">
         <ellipse cx="329" cy="304" rx="222" ry="35" fill="var(--art-shadow)" opacity=".1" />
         <path d="m221 186 58 8m131-18 43-44m-43 87 43 44" stroke="var(--art-line)" stroke-width="2" />
@@ -224,5 +173,6 @@ const paint = (name: string) => `url(#${id}-${name})`;
       </g>
     )}
   </svg>
-  <span class="art-label">{slug === 'goldencamp' ? (zh ? '概念示意' : 'Concept illustration') : (zh ? '示意图' : 'Illustrative diagram')}</span>
+  <span class="art-label">{zh ? '流程示意' : 'Workflow diagram'}</span>
 </div>
+)}

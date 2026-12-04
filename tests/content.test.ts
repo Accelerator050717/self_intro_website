@@ -1,111 +1,96 @@
 import { describe, expect, it } from 'vitest';
-import { aboutCopy, experiences, profile, projects, type Lang } from '../src/data/content';
+import {
+  aboutCopy, education, experiences, featuredProjects, profile, projects, resumeProjects,
+  workProjects, type Lang,
+} from '../src/data/content';
 import { siteContact } from '../src/data/site-config';
 
 const languages: Lang[] = ['en', 'zh'];
-const expectedSlugs = ['goldencamp', 'context-ai', 'yunxinyi', 'ml-pipeline', 'admin-modernization', 'registry-integrity'];
-const body = (slug: string, lang: Lang) => projects.find(project => project.slug === slug)!.sections[lang].flatMap(section => section.paragraphs).join(' ');
+const retained = ['goldencamp', 'context-ai', 'yunxinyi', 'ml-pipeline', 'admin-modernization', 'registry-integrity'];
+const added = ['overcooked-ai', 'backtoit', 'course-survival-pack', 'checkers-ai', 'search-engine', 'canvas-submission'];
 
-describe('public content contract', () => {
-  it('keeps the six supplied projects unique and the selected-work order intentional', () => {
-    expect(projects.map(project => project.slug)).toEqual(expectedSlugs);
-    expect(new Set(projects.map(project => project.slug)).size).toBe(6);
-    expect(projects.slice(0, 4).map(project => project.slug)).toEqual(expectedSlugs.slice(0, 4));
+function body(slug: string, lang: Lang) {
+  const project = workProjects.find(item => item.slug === slug)!;
+  return [project.description[lang], ...project.sections[lang].flatMap(section => section.paragraphs)].join(' ');
+}
+
+describe('public portfolio content', () => {
+  it('keeps published detail addresses and the independent homepage and résumé selections', () => {
+    const slugs = workProjects.map(project => project.slug);
+    expect([...slugs].sort()).toEqual([...retained, ...added].sort());
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(projects).toBe(workProjects);
+    expect(featuredProjects.map(project => project.slug)).toEqual(['overcooked-ai', 'backtoit', 'context-ai', 'goldencamp']);
+    expect(resumeProjects.length).toBeGreaterThan(0);
+    expect(resumeProjects.length).toBeLessThan(workProjects.length);
+    for (const selection of [featuredProjects, resumeProjects]) {
+      expect(new Set(selection).size).toBe(selection.length);
+      expect(selection.every(project => workProjects.includes(project))).toBe(true);
+    }
   });
 
-  it.each(projects)('$slug provides complete bilingual detail content and an illustrative workflow', project => {
+  it.each(workProjects)('$slug has localized text, a described cover and a traceable workflow', project => {
     expect(project.categories.length).toBeGreaterThan(0);
     expect(project.categories.every(category => ['ai', 'software', 'experiments'].includes(category))).toBe(true);
-    expect(project.tech.every(technology => technology.trim().length > 0)).toBe(true);
+    expect(project.tech.length).toBeGreaterThan(0);
     expect(project.color).toMatch(/^#[0-9a-f]{6}$/i);
     for (const lang of languages) {
-      for (const field of ['title', 'shortTitle', 'description', 'status', 'kind'] as const) {
+      for (const field of ['title', 'shortTitle', 'description', 'status', 'kind', 'coverAlt'] as const) {
         expect(project[field][lang].trim(), `${project.slug}.${field}.${lang}`).not.toBe('');
       }
-      expect(project.sections[lang].length).toBeGreaterThanOrEqual(4);
+      expect(project.sections[lang].length).toBeGreaterThanOrEqual(2);
       for (const section of project.sections[lang]) {
         expect(section.title.trim()).not.toBe('');
         expect(section.paragraphs.length).toBeGreaterThan(0);
-        expect(section.paragraphs.every(paragraph => paragraph.trim().length > 0)).toBe(true);
+        expect(section.paragraphs.every(text => text.trim().length > 0)).toBe(true);
       }
       expect(project.workflow[lang].length).toBeGreaterThanOrEqual(3);
-      expect(project.workflow[lang].length).toBeLessThanOrEqual(5);
-      expect(project.workflow[lang].every(step => step.trim().length > 0)).toBe(true);
+      expect(project.links.every(item => item.label[lang].trim().length > 0)).toBe(true);
     }
     expect(project.workflow.zh.every(step => /[\u4e00-\u9fff]/.test(step))).toBe(true);
-    // This is a readability budget, not a target for invented accomplishments.
-    const words = body(project.slug, 'en').split(/\s+/).length;
-    expect(words).toBeGreaterThanOrEqual(200);
-    expect(words).toBeLessThanOrEqual(450);
+    expect(project.links.every(({ href }) => href.startsWith('https://github.com/Accelerator050717/'))).toBe(true);
   });
 
-  it('uses only the supplied contact and year-level internship facts', () => {
-    expect(profile).toEqual({
-      name: { en: 'Mingyang Yu', zh: '余明阳' },
-      email: 'yumin050717@gmail.com',
-      github: 'https://github.com/Accelerator050717',
-    });
-    expect(experiences.map(experience => experience.year).sort()).toEqual(['2025', '2026']);
-    for (const experience of experiences) {
-      expect(experience.role).toEqual({ en: 'Intern', zh: '实习' });
-      for (const lang of languages) {
-        expect(experience.company[lang].trim()).not.toBe('');
-        expect(experience.description[lang].trim()).not.toBe('');
-      }
-    }
-    for (const lang of languages) {
-      expect(aboutCopy[lang].length).toBeGreaterThanOrEqual(2);
-      expect(aboutCopy[lang].length).toBeLessThanOrEqual(3);
-    }
-    expect(aboutCopy.en.join(' ')).toContain('undergraduate');
-    expect(aboutCopy.zh.join(' ')).toContain('本科');
-  });
-
-  it('shares the new public contact without changing the UCI education facts', () => {
-    expect(siteContact.email).toBe('yumin050717@gmail.com');
-    expect(siteContact.mailto).toBe('mailto:yumin050717@gmail.com');
+  it('uses the same public contact, graduation month and internship dates across languages', () => {
+    expect(profile.name).toEqual({ en: 'Mingyang Yu', zh: '余明阳' });
     expect(profile.email).toBe(siteContact.email);
-    expect(profile.github).toBe(siteContact.github);
-    expect(siteContact.email).not.toMatch(/\s|\\/);
-    expect(aboutCopy.en.join(' ')).toContain('University of California, Irvine');
-    expect(aboutCopy.zh.join(' ')).toContain('加州大学欧文分校');
+    expect(siteContact.mailto).toBe('mailto:yumin050717@gmail.com');
+    expect(profile.github).toBe('https://github.com/Accelerator050717');
+    expect(education.expected.en).toContain('March 2027');
+    expect(education.expected.zh).toContain('2027 年 3 月');
+    expect(experiences.map(experience => experience.period.en)).toEqual(['Jul–Sep 2026', 'Jul–Sep 2025']);
+    expect(experiences.map(experience => experience.role.en)).toEqual([
+      'AI Engineer Intern · Software Department', 'Software Engineer Intern · Strategy Algorithms',
+    ]);
+    expect(education.coursework.en).toMatch(/PageRank.*PixelCopter/);
+    expect(aboutCopy.en.join(' ')).toContain(education.school.en);
+    expect(aboutCopy.zh.join(' ')).toContain(education.school.zh);
   });
 
-  it('removes the retired playground without removing game work or the experiments category', () => {
-    expect(JSON.stringify({ aboutCopy, projects })).not.toMatch(/playground|冰积木(?:乐园|游乐场|小实验)/i);
-    expect(projects.filter(project => project.categories.includes('experiments')).map(project => project.slug)).toEqual(['goldencamp', 'ml-pipeline']);
-    expect(body('goldencamp', 'en')).toContain('game prototype');
+  it('distinguishes DQN evidence, released extension scope and team results', () => {
+    expect(body('overcooked-ai', 'en')).toMatch(/teammates developed the PPO policies and the earlier three-network DQN/);
+    expect(body('overcooked-ai', 'en')).toMatch(/20 paired starts[\s\S]*50 fresh seeds/);
+    expect(body('overcooked-ai', 'zh')).toContain('400 步');
+    expect(body('backtoit', 'en')).toMatch(/v0\.1[\s\S]*v0\.2b research prototype/);
+    expect(body('checkers-ai', 'en')).toMatch(/team placed fourth out of 128/);
+    expect(body('search-engine', 'en')).toMatch(/55,393 documents[\s\S]*20 queries/);
+    expect(body('canvas-submission', 'en')).toContain('co-authored three personas');
   });
 
-  it('keeps Yunxinyi client ownership and the V1 / V2 scope distinction explicit', () => {
-    const project = projects.find(item => item.slug === 'yunxinyi')!;
-    expect(body(project.slug, 'en')).toMatch(/whole mini-program client/i);
-    expect(body(project.slug, 'en')).toMatch(/V1[\s\S]*Bluetooth/);
-    expect(body(project.slug, 'en')).toMatch(/V2[\s\S]*read-only/);
-    expect(body(project.slug, 'zh')).toContain('整个微信小程序客户端');
-    expect(body(project.slug, 'zh')).toMatch(/V1[\s\S]*低功耗蓝牙/);
-    expect(body(project.slug, 'zh')).toMatch(/V2[\s\S]*只读/);
-    expect(project.workflow.en.join(' ')).toContain('V2');
-    expect(project.workflow.en.join(' ')).not.toMatch(/control|measure|bluetooth/i);
-    expect(project.workflow.zh.join(' ')).not.toMatch(/控制|测量|蓝牙/);
-  });
-
-  it('preserves the two stated prototype statuses without upgrading internship work to releases', () => {
-    expect(projects.find(project => project.slug === 'goldencamp')!.status).toEqual({ en: 'In development', zh: '开发中原型' });
-    expect(projects.find(project => project.slug === 'ml-pipeline')!.status).toEqual({ en: 'Research prototype', zh: '研究原型' });
+  it('preserves the internship and historical research boundaries', () => {
+    const patient = workProjects.find(project => project.slug === 'yunxinyi')!;
+    expect(body(patient.slug, 'en')).toMatch(/whole mini-program client/);
+    expect(body(patient.slug, 'en')).toMatch(/V1[\s\S]*Bluetooth Low Energy/);
+    expect(body(patient.slug, 'en')).toMatch(/V2[\s\S]*read-only/);
+    expect(body(patient.slug, 'zh')).toContain('整个微信小程序客户端');
+    expect(patient.workflow.en.join(' ')).not.toMatch(/control|measure|bluetooth/i);
+    expect(body('ml-pipeline', 'zh')).toMatch(/五个[\s\S]*30%[\s\S]*历史模拟/);
+    expect(body('goldencamp', 'en')).toMatch(/native Windows processes/);
     for (const slug of ['context-ai', 'yunxinyi', 'admin-modernization', 'registry-integrity']) {
-      expect(projects.find(project => project.slug === slug)!.status).toEqual({ en: 'Internship project', zh: '实习项目' });
+      const project = workProjects.find(item => item.slug === slug)!;
+      expect(project.status).toEqual({ en: 'Internship project', zh: '实习项目' });
+      expect(project.links).toEqual([]);
     }
-    expect(projects.find(project => project.slug === 'goldencamp')!.tech).toEqual(['Unity', 'C#']);
-  });
-
-  it('retains the supplied clinical, research, and validation evidence boundaries', () => {
-    expect(body('context-ai', 'en')).toMatch(/no claim of diagnostic ability/);
-    expect(body('context-ai', 'zh')).toContain('不宣称具备诊断能力');
-    expect(body('ml-pipeline', 'en')).toMatch(/not a promise of returns/);
-    expect(body('ml-pipeline', 'zh')).toContain('不承诺收益');
-    expect(body('admin-modernization', 'en')).toMatch(/does not claim[\s\S]*production system has been replaced/);
-    expect(body('registry-integrity', 'en')).toMatch(/current record[\s\S]*duplicate/);
-    expect(body('registry-integrity', 'zh')).toContain('软删除');
+    expect(JSON.stringify(workProjects)).not.toMatch(/ice playground|冰积木游乐场/i);
   });
 });

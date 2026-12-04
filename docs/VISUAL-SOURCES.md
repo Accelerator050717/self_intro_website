@@ -119,3 +119,10 @@
 所有候选都读取了指定组件页和实际源文件；Paper、Magic Card、Aceternity 与 React Bits 的官方 demo 另做真实浏览器观察。研究快照、上游演示截图与临时脚本仅保留本地忽略目录，不打包为站点资产。正式本网站截图、动作录屏、性能对照与回归结果以本轮验收文档为准；官方 demo 能运行不代表本站验收通过。
 
 本文件记录的是上游来源、处理方式与依赖边界；完整软件许可仍以对应原文为准。
+
+## 2026-12-04 作品案例媒体
+
+- **Overcooked-AI** 使用指定提交中未经剪辑的 Greedy 配对回放。原文件 Git blob 为 `21fee84fcab6420127ea82fc38654fab5a6fbb6d`，H.264，804 × 400，含初始状态及 400 个时间步，10 fps。视频封面取第 47 步，作品卡裁出同一帧的游戏区域。网页字幕由作者的实验记录提炼。游戏引擎图形的 MIT 版权说明随媒体提供。[完整原片](https://github.com/Accelerator050717/overcooked-ppo-dqn/blob/d7b393bf7d6599944cc16d25221dca6105d7875c/frozen/dqn-coordination/replays/greedy_10000.mp4) · [实验记录](https://github.com/Accelerator050717/overcooked-ppo-dqn/blob/d7b393bf7d6599944cc16d25221dca6105d7875c/docs/experiments/dqn/coordination.md) · [上游许可](https://github.com/HumanCompatibleAI/overcooked_ai/blob/739950a079cdaed5a44fcc662efc40244c205d06/LICENSE)
+- **GoldenCamp** 展示 v0.3 Windows 开发构建中的第一人称木屋。原图 SHA-256 为 `08bab866557b40b35727daf2e636088c5e9333f47c4a3cd15b16ce7ea71a59fe`，与图库证据清单一致。本站裁掉系统标题栏，转为 WebP，保留游戏帧内容和 Development Build 角标。[实机原图](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/art-sample01/images/first-person-cabin.png) · [图库证据清单](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/art-sample01/evidence.json)
+- **BackToIt** 采用作者 v0.1 扩展的浏览器测试截图，截取相同参数方程任务在保存前及重开侧栏时的界面区域，转为无损 WebP。测试自建文本、选中段落、下一步和截图步骤均可在公开源码中核对。站内正文提供中英说明。[测试用例](https://github.com/Accelerator050717/BackToIt/blob/776e2486f9ec2404f13e41cd04d70614e02d0763/e2e/extension.spec.ts)
+- **原创插图** 为 Course Survival Pack 绘制讲义与出处卡，Checkers 绘制示意跳吃局面，CS 121 绘制示意结果摘要，Canvas 案例绘制两次提交票据。文件名、时间、讲义文字和棋盘只用于演示。百洋四项继续使用本站绘制的流程图。

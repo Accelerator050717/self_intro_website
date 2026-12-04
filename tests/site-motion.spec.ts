@@ -6,13 +6,13 @@ test.use({ reducedMotion: 'no-preference', colorScheme: 'light' });
 async function openWork(page: Page, lang = 'en') {
   await page.goto(`/${lang}/work/`);
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'enabled');
-  await expect(page.locator('[data-work-grid] .project-card')).toHaveCount(6);
+  await expect(page.locator('[data-work-grid] .project-card')).toHaveCount(projects.length);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect.poll(() => page.locator('[data-work-grid]').evaluate(grid => grid.getAnimations({ subtree: true }).length)).toBe(0);
 }
 
 const visibleProjects = (page: Page) => page.locator('[data-work-grid] .project-card:not([hidden]) .project-art-link')
-  .evaluateAll(links => links.map(link => link.getAttribute('href')!.split('/').filter(Boolean).at(-1)));
+  .evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).pathname.split('/').filter(Boolean).at(-1)));
 
 for (const lang of ['en', 'zh']) {
   test(`${lang} filtering updates semantics immediately and animates the real retained-card position`, async ({ page }) => {
@@ -20,20 +20,20 @@ for (const lang of ['en', 'zh']) {
     const result = await page.evaluate(() => {
       const card = document.querySelector<HTMLElement>('[data-work-grid] .project-card:nth-child(2)')!;
       const before = card.getBoundingClientRect();
-      document.querySelector<HTMLButtonElement>('[data-filter="ai"]')!.click();
+      document.querySelector<HTMLButtonElement>('[data-filter="software"]')!.click();
       const animation = card.getAnimations()[0];
       return {
         before: { x: before.x, y: before.y },
         transform: getComputedStyle(card).transform,
         animation: animation && { duration: animation.effect!.getTiming().duration, frames: (animation.effect as KeyframeEffect).getKeyframes() },
-        selected: document.querySelector('[data-filter="ai"]')!.getAttribute('aria-pressed'),
+        selected: document.querySelector('[data-filter="software"]')!.getAttribute('aria-pressed'),
         visible: document.querySelectorAll('[data-work-grid] .project-card:not([hidden])').length,
         status: document.querySelector('[data-filter-status]')!.textContent,
       };
     });
     expect(result.selected).toBe('true');
-    expect(result.visible).toBe(projects.filter(project => project.categories.includes('ai')).length);
-    expect(result.status).toBe(lang === 'zh' ? '2 个项目' : '2 projects');
+    expect(result.visible).toBe(projects.filter(project => project.categories.includes('software')).length);
+    expect(result.status).toBe(lang === 'zh' ? `${result.visible} 个项目` : `${result.visible} projects`);
     expect(result.animation).toBeDefined();
     expect(result.animation!.duration).toBeGreaterThan(0);
     expect(result.animation!.frames[0].transform).not.toBe(result.animation!.frames.at(-1)!.transform);
@@ -44,7 +44,7 @@ for (const lang of ['en', 'zh']) {
     expect(after!.x).toBeLessThan(result.before.x - 100);
     expect(await card.evaluate(element => getComputedStyle(element).transform)).toBe('none');
     await expect(page.locator('[data-work-grid] [data-motion-effect]')).toHaveCount(0);
-    expect(await visibleProjects(page)).toEqual(['context-ai', 'ml-pipeline']);
+    expect(await visibleProjects(page)).toEqual(projects.filter(p => p.categories.includes('software')).map(p => p.slug));
   });
 }
 
@@ -63,12 +63,12 @@ test('rapid filter changes keep the last selection, remove hidden motion, and le
   expect(immediate.selected).toEqual(['experiments']);
   expect(immediate.hiddenAnimations).toBe(0);
   expect(immediate.visibleAnimations.every(count => count <= 1)).toBe(true);
-  expect(await visibleProjects(page)).toEqual(['goldencamp', 'ml-pipeline']);
-  await expect(page.locator('[data-filter-status]')).toHaveText('2 projects');
+  expect(await visibleProjects(page)).toEqual(projects.filter(p => p.categories.includes('experiments')).map(p => p.slug));
+  await expect(page.locator('[data-filter-status]')).toHaveText(`${projects.filter(p => p.categories.includes('experiments')).length} projects`);
   await expect.poll(() => page.locator('[data-work-grid]').evaluate(grid => grid.getAnimations({ subtree: true }).length)).toBe(0);
-  expect(await visibleProjects(page)).toEqual(['goldencamp', 'ml-pipeline']);
-  await page.locator('.work-grid a[href="/en/work/goldencamp/"]').first().click();
-  await expect(page).toHaveURL('/en/work/goldencamp/');
+  expect(await visibleProjects(page)).toEqual(projects.filter(p => p.categories.includes('experiments')).map(p => p.slug));
+  await page.locator('.work-grid a[href^="/en/work/goldencamp/"]').first().click();
+  await expect(page).toHaveURL('/en/work/goldencamp/?filter=experiments');
 });
 
 for (const preference of ['pause', 'reduce', 'print'] as const) {
@@ -85,7 +85,8 @@ for (const preference of ['pause', 'reduce', 'print'] as const) {
         status: document.querySelector('[data-filter-status]')!.textContent,
       };
     }, preference === 'pause');
-    expect(state).toEqual({ animations: 0, visible: 2, status: '2 projects' });
+    const aiCount = projects.filter(p => p.categories.includes('ai')).length;
+    expect(state).toEqual({ animations: 0, visible: aiCount, status: `${aiCount} projects` });
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'still');
     if (preference === 'pause') await page.locator('[data-global-pause]').click();
     if (preference === 'reduce') await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -96,7 +97,7 @@ for (const preference of ['pause', 'reduce', 'print'] as const) {
       return document.querySelector('.work-grid')!.getAnimations({ subtree: true }).length;
     });
     expect(resumed).toBeGreaterThan(0);
-    await expect(page.locator('.work-grid .project-card:not([hidden])')).toHaveCount(6);
+    await expect(page.locator('.work-grid .project-card:not([hidden])')).toHaveCount(projects.length);
   });
 }
 
@@ -124,7 +125,7 @@ test('cover artwork has bounded pointer depth while links and text stay fixed', 
   expect(await illustration.evaluate(element => getComputedStyle(element).transform)).toBe('none');
   await card.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/en/work/goldencamp/');
+  await expect(page).toHaveURL(`/en/work/${projects[0].slug}/`);
 });
 
 test('existing project contents track actual reading position even when ambient motion is paused', async ({ page }) => {
@@ -174,7 +175,7 @@ test('native content transition keeps navigation real and gives the background n
   const supportsTransition = await page.evaluate(() => 'onpagereveal' in window);
   await page.locator('.project-card a[href="/en/work/context-ai/"]').first().click();
   await expect(page).toHaveURL('/en/work/context-ai/');
-  await expect(page.locator('main h1')).toHaveText(projects[1].title.en);
+  await expect(page.locator('main h1')).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.en);
   if (supportsTransition) {
     await expect.poll(() => page.evaluate(() => window.__siteNavigation.find(sample => sample.transition)?.ready)).toBe(true);
     const sample = await page.evaluate(() => window.__siteNavigation.find(entry => entry.transition)!);
@@ -184,7 +185,7 @@ test('native content transition keeps navigation real and gives the background n
   await expect(page.locator('[data-gradient-waves] canvas')).toHaveCount(1);
   await page.locator('[data-language-switch]').click();
   await expect(page).toHaveURL('/zh/work/context-ai/');
-  await expect(page.locator('main h1')).toHaveText(projects[1].title.zh);
+  await expect(page.locator('main h1')).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.zh);
   await page.goBack();
   await expect(page).toHaveURL('/en/work/context-ai/');
 });
@@ -233,14 +234,14 @@ test('native navigation has parsed opt-in before a delayed external stylesheet a
     releaseStyles();
   }
   await page.waitForLoadState('load');
-  await expect(page.locator('main h1')).toHaveText(projects[1].title.en);
+  await expect(page.locator('main h1')).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.en);
   await expect.poll(() => page.evaluate(() => window.__siteNavigation.find(sample => sample.transition)?.ready)).toBe(true);
   const transition = await page.evaluate(() => window.__siteNavigation.find(sample => sample.transition)!);
   expect(transition.main).toBe('content-arrival');
   expect(transition.root).toBe('none');
   await page.locator('[data-language-switch]').click();
   await expect(page).toHaveURL('/zh/work/context-ai/');
-  await expect(page.locator('main h1')).toHaveText(projects[1].title.zh);
+  await expect(page.locator('main h1')).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.zh);
   expect(errors).toEqual([]);
 });
 
@@ -286,7 +287,7 @@ test('receiving head actively skips native motion without unhandled rejection wh
     expect(stats.transition).toBe(true);
     expect(stats.skips).toBeGreaterThan(0);
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'still');
-    await expect(page.locator('main h1')).toHaveText(projects[1].title.en);
+    await expect(page.locator('main h1')).toHaveText(projects.find(project => project.slug === 'context-ai')!.title.en);
     const motion = await page.locator('main').evaluate(element => ({
       name: getComputedStyle(element).viewTransitionName,
       active: document.getAnimations().some(animation => animation instanceof CSSAnimation && animation.animationName === 'content-arrival'),

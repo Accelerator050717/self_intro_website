@@ -20,7 +20,7 @@ describe('localized route mapping', () => {
     const response = await GET({ params: { metadata: 'sitemap.xml' } } as unknown as Parameters<typeof GET>[0]);
     const xml = await response.text();
     expect(response.headers.get('Content-Type')).toContain('application/xml');
-    expect(xml.match(/<loc>/g)).toHaveLength(20);
+    expect(xml.match(/<loc>/g)).toHaveLength(languages.length * localPaths.length);
     for (const lang of languages) {
       for (const path of localPaths) expect(xml).toContain(`<loc>https://portfolio.test${route(lang, path)}</loc>`);
       expect(xml).not.toContain(`/${lang}/play/`);

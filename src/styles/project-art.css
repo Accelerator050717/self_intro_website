@@ -15,12 +15,6 @@
     background: #d7eaf8;
   }
 
-  .spectrum-art.art-goldencamp {
-    background:
-      radial-gradient(ellipse at 73% 17%, #d1eaf9 0, transparent 59%),
-      linear-gradient(145deg, #e5f7fa 0%, #c9e8ed 48%, #a8cedd 100%);
-  }
-
   .spectrum-art.art-context-ai {
     background:
       radial-gradient(ellipse at 28% 22%, #e3f9ff 0, transparent 54%),
@@ -95,12 +89,6 @@
     --art-line: #79abc6;
     --art-ink: #e0f2fc;
     --art-shadow: #041120;
-  }
-
-  :root[data-theme='dark'] .spectrum-art.art-goldencamp {
-    background:
-      radial-gradient(ellipse at 55% 12%, #285572 0, transparent 65%),
-      linear-gradient(140deg, #16384b, #174456 52%, #1a3854);
   }
 
   :root[data-theme='dark'] .spectrum-art.art-context-ai {

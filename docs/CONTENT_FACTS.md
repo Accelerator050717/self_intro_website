@@ -1,67 +1,72 @@
-# 内容事实与公开表达
+# 作品内容与来源
 
-个人资料与六个项目的内容基线来自项目根目录的 `Codex_Personal_Website_Ice_Bricks_Prompt.md`，尤其是第 5、6 节。`Codex_Website_Revision_Animated_Avatar.md` 更新了人物互动、页面范围、公开联系邮箱和指定仓库同步授权；冲突部分以这份修订要求为准。本文及 `src/data/content.ts` 未引用其他项目、历史记忆、简历或未提供的私人材料。用户提供的项目背景不等于本次独立审计了各项目源码或真实环境。
+2026-12-04 更新。作品集包含 12 项，中英文使用相同 slug。内容和筛选类别在 `src/data/content.ts`；`workProjects`、`featuredProjects` 和 `resumeProjects` 分别控制作品列表、首页、网页简历。联系方式由 `src/data/site-config.ts` 提供。
 
-## 个人资料
+## 教育与经历
 
-| 项目 | 用户提供的事实 | 本站采用的表达 |
-| --- | --- | --- |
-| 姓名 | Mingyang Yu / 余明阳 | 保留中英文姓名 |
-| 教育 | University of California, Irvine，Computer Science，本科在读 | 加州大学欧文分校计算机科学本科在读 |
-| 方向 | Applied AI / Software Systems / Interactive Experiments | 应用 AI、软件系统、互动实验 |
-| 邮箱 | yumin050717@gmail.com（修订要求指定） | 唯一公开联系邮箱；联系区、复制、页脚、网页简历与打印内容共享配置 |
-| GitHub | https://github.com/Accelerator050717 | 只使用个人主页，不补造项目仓库 |
-| 小度经历 | Baidu / Xiaodu，2025 年实习；自动化、数据管线、实验工具、系统验证 | 年份与 Intern / 实习，不添加月份或正式职级 |
-| 百洋经历 | Baheal Pharma Group，2026 年实习；完整小程序客户端、应用 AI、前端重构、后端联调、数据一致性 | 年份与 Intern / 实习，不添加月份或 Present |
+- Mingyang Yu / 余明阳就读于 University of California, Irvine 计算机科学本科，预计 2027 年 3 月毕业。
+- 2025 年 7–9 月在百度小度策略算法组担任 Software Engineer Intern，用 Python / MCP 对接 Unity VirtualHome，按场景状态验证指令并导出动作轨迹。
+- 2026 年 7–9 月在百洋软件部担任 AI Engineer Intern。下表四项公司工作分别保留原有详情 URL。
+- 公开邮箱为 `yumin050717@gmail.com`。本轮教育、职位、月份、课程和团队归属由本人确认。网页简历与关于页共享这些内容。
 
-未提供的毕业月份、GPA、年龄、住址、电话、LinkedIn、职位级别、奖项不进入内容。网页 résumé 只能使用上述事实；不把网页摘要称为用户的正式原始简历。
+## 重点作品的证据
 
-联系配置入口为 `src/data/site-config.ts` 的 `siteContact`。项目内容中的 `profile` 引用该配置，不能另行硬编码旧学校邮箱。更换联系邮箱不改变 UCI 学校名称、计算机科学专业或本科在读信息。
+### Overcooked-AI
 
-## 当前页面与人物范围
+UCI CS 175 三人项目。12 月 1 日 Mingyang Yu 的提交包含训练、状态编码、奖励处理、冻结策略、评估器、测试及回放。既有环境封装与固定队友模块的提交历史包含其他组员的实现，作品集写为复用。PPO 和早期三网络 DQN 分别由组员实现。11 月展示稿早于本页展示的新模型。
 
-- 保留双语首页、Work、About、网页 Résumé、六个项目详情与 404。顶部导航只有 Work / About / Résumé 及对应中文。
-- 原站内冰积木游乐板块已按修订要求删除，不作为当前功能介绍，也不改名保留。旧路径交给正常 404；路由、构建产物和浏览器行为分别验收。
-- GoldenCamp 和 Experiments 项目分类继续保留，普通英文单词 play 或 Playwright 工具名不等于被删除的站内板块。
-- 蓝发黑衣人物沿用用户素材。当前互动实现与动作视觉证据由本轮人物修订说明和验收记录描述；不能把状态变量、招呼文本或测试数量当作实际挥手的充分证明。
+[训练与冻结评估提交](https://github.com/Accelerator050717/overcooked-ppo-dqn/commit/d7b393bf7d6599944cc16d25221dca6105d7875c) · [实验报告](https://github.com/Accelerator050717/overcooked-ppo-dqn/blob/d7b393bf7d6599944cc16d25221dca6105d7875c/docs/experiments/dqn/coordination.md)
 
-## 六个项目
+在 `cramped_room`，蓝方使用同一策略，每局 400 步，每份正确送达的汤计 20 分。下表为团队平均分，列顺序固定。
 
-`src/data/content.ts` 以固定顺序集中维护六个项目的中英文标题、摘要、状态、性质、章节和流程。首页应取前四项；项目列表展示全部六项。
+| 条件 | Greedy | Stay | Random |
+| --- | ---: | ---: | ---: |
+| 旧 DQN，按历史开局配对，各 20 局 | 30 | 120 | 18 |
+| 新 Double DQN，相同开局与种子，各 20 局 | 218 | 180 | 171 |
+| 新 Double DQN，选定权重后从标准位置另测，各 50 个种子 | 218.0 | 180.0 | 170.8 |
 
-| 项目 | 已提供的工作事实 | 设计关注点与表达边界 |
-| --- | --- | --- |
-| GoldenCamp / 四人淘金营地 | Unity、C#；最多四人的合作淘金游戏原型；开发中 | 私下发现矿点、搬运、交易、抢夺、持久营地作为玩法方向，不写成全部完成；不猜网络框架，不宣称商业发行或线上多人验收 |
-| Context-aware AI Assistant / 上下文共享 AI 助手 | 在 DoctorAppDemo 集成病史摘要与后续问答；Coze Workflow、Agent、TypeScript，应用流程可描述 Gateway | 结构化资料传递、共享上下文、患者和问诊边界、缺失资料提示是工程关注点；不宣称自研基础模型、诊断能力或临床有效性，不猜模型供应商或版本 |
-| Yunxinyi / 云心医微信小程序 | 本人承担整个微信小程序客户端开发与迭代；认证、分页、记录状态、报告访问、界面流程和异常处理；TypeScript、后端 API 集成 | V1 涉及设备、测量、BLE；V2 为患者本人只读查看记录和报告。详情流程只说明 V2；不将两版功能合并，不扩大为整个公司产品、后端、硬件或原生 App 的独立开发 |
-| ML Research Pipeline / 机器学习实验系统 | Python；组织数据、特征、模型比较、时间划分验证、交易成本评估、滚动回测与 LEAN 衔接；研究原型 | 时间顺序、比较条件和执行衔接属于研究设计关注点；不补收益率、准确率、测试数，不宣称稳定盈利或自动实盘成功，不提供投资建议 |
-| Admin Platform Modernization / 管理平台现代化 | 家健康既有系统的新前端迁移与接口适配；旧后端构建和启动、登录、菜单权限、只读联调；Vue、TypeScript、Vben Admin、Java / Spring、MySQL、Redis | 不宣称全面替换生产系统；不把单次登录、自动化检查当作长期真实环境验收；不补页面数或完成百分比 |
-| Registry Data Integrity / 登记系统数据一致性 | BCTP 的病案号唯一性、编辑排除当前记录、软删除一致性；FastAPI、MySQL、Vue | 强调前后端规则一致；不自行补充软删除后的具体复用规则、迁移过程、历史事故或错误率改善数字，不展示医院数据 |
+本轮按分组从提交中的 CSV 重算了这三行。历史开局也用于开发，独立种子另算。旧模型得分来自归档。贪心队友回放 seed 10000 得 220 分；慢队友 seed 20023 的四份汤展示仍会堵住取盘位的局限。站点制作期间未重新训练策略。
 
-除 GoldenCamp 的“开发中”和 ML 项目的“研究原型”外，其余项目没有提供可核验的发布阶段。因此状态统一使用“实习项目”，性质标签用于描述工作方向，不暗示已发布、已上线或已完成生产验收。项目数据不绑定未经明确给出的项目日期。
+[配对逐局 CSV](https://github.com/Accelerator050717/overcooked-ppo-dqn/blob/d7b393bf7d6599944cc16d25221dca6105d7875c/docs/experiments/dqn/coordination_paired.csv) · [冻结评估 CSV](https://github.com/Accelerator050717/overcooked-ppo-dqn/blob/d7b393bf7d6599944cc16d25221dca6105d7875c/docs/experiments/dqn/coordination_episodes.csv)
 
-## 内容组织与插图
+### BackToIt / 接着来
 
-- 每个项目区分概览、本人贡献、流程、设计或工程关注点、阶段与范围。设计问题不得被表述为已发生的方案比较或已测量成效。
-- 六个英文详情正文保持约 200–300 词的简洁范围，中文按原意自然表达。事实不足时优先减少主张，不为字数虚构经历。
-- 流程数组只有 3–5 个高层步骤，中文步骤完整本地化。它们是给网站绘制原创示意图的数据，不是实测流程日志。
-- 页面展示这些流程时必须标记“示意图 / Illustrative diagram”。不得标为生产截图、游戏实机画面、临床记录或收益曲线。
-- 本站人物与冰积木展台是个人网站的视觉与互动，不作为 GoldenCamp 游戏完成度或在线多人能力的证明。
-- 个人介绍中的兴趣基于用户给定的 AI、软件、游戏和互动实验方向；没有添加私人旅行、爱好故事或未提供的生活细节。
-- 面向访客的正文介绍工作与工程问题；重要阶段和范围限制集中在状态段。本文件保留更详细的证据边界，不把“本页不编造”“不填未核验数字”等内部执行约束反复放入作品正文。
+本人独立开发的本地优先 MV3 扩展。main 的 v0.1 可构建，使用 IndexedDB 保存用户主动选择的页面、摘录、进度和下一步。恢复卡默认只打开首要资料。v0.2b 的任务启动与重新进入实验位于独立分支。公开案例演示产品操作，不涉及浏览器历史或临床效果。
 
-## 未核验边界
+[v0.1 源码与构建说明](https://github.com/Accelerator050717/BackToIt/tree/main) · [v0.2b 研究原型](https://github.com/Accelerator050717/BackToIt/tree/research/adhd-first-v02b)
 
-本内容任务没有访问六个项目的源仓库、内部 API、真实业务环境、患者记录、账户或硬件；也没有核验它们的运行效果、线上验收、公开发布状态、性能和成果指标。本站构建、静态检查与浏览器验收只能验证本网站本身，不能作为这六个项目的真实服务或设备证据。
+### GoldenCamp
 
-六个作品没有提供获准公开的项目截图或独立项目链接，也没有提供正式简历 PDF。不得为了填满界面添加虚假源码链接、演示地址、PDF 下载或空按钮。真实个人域名和正式简历 PDF 留待用户提供后再配置。
+v0.3 是 Unity / C# 的合作淘金游戏原型。原项目记录了原生 Windows 构建、本机多进程加入、运货、保存、重连与重开后的状态核对。公开实机画面与概念示意分开标注。单机多进程验证范围与异地四人真人会话分别说明。
 
-此次用户授权同步本网站到 `https://github.com/Accelerator050717/self_intro_website`，范围为必要源码、公开内容、网页衍生素材与合适的验收证据。授权目标不等于已推送成功；分支、提交与远端一致性以本轮实际 Git 记录为准。该授权不包含公司源码、患者资料、凭据、原始高分辨率参考图或其他项目。仓库可读不等于网站已经部署上线。
+[原型状态](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/STATUS.md) · [v0.3 实际验证记录](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/VALIDATION_v0.3.md)
 
-上一轮报告、截图与打印样本可以作为历史记录保留，但其中已退休的功能或旧联系信息不能作为当前状态的依据。本轮说明与证据需要标明对应修改和实际检查结果。
+### 量化研究
 
-## 内容维护
+`ml-pipeline` 保留原地址。v17 按时间训练与回测并在 LEAN 核对。2022–2023 动态股票池的五个主动候选均亏损，完整回撤都超过 30%，最浅为 32.68%。作者据此结束迭代。记录属于历史研究；个人账户与实盘资料留在站外。
 
-内容入口：`src/data/content.ts`；公开联系方式：`src/data/site-config.ts`；导航与页面枚举：`src/i18n/ui.ts` 中的 `mainPages`。项目 `slug` 同时服务两种语言，语言切换应保留项目身份。技术标签保持正式技术名称；项目正文、性质、状态、流程与页面控件应使用对应语言。
+[v17 报告与选模决定](https://github.com/Accelerator050717/-/blob/bfcd2f19c92d0089f7c91079210300708711d992/data/experiments/adaptive_strategy_research_v17/REPORT.md)
 
-更新时先核对新增事实是否由用户提供或有明确可公开的证据，再修改中英文。新增指标、日期、职位、项目链接或已发布状态，都需要新的事实依据。
+## 课程项目
+
+| 案例 | 依据与公开范围 |
+| --- | --- |
+| Course Survival Pack | 本人 Next.js / TypeScript / Supabase 全栈项目。只读核对本地 README、Zod schemas 与闪卡界面。Ollama / Qwen 处理文本与题目，Gemini 是无可用文本层的教学大纲 PDF 的可选视觉回退。闪卡与练习题均有 `source_reference`。网站使用原创示例讲义，不附私人课程文件，也不猜测源码地址。 |
+| Competitive Checkers AI | CS 171 三人组，128 队中第 4，名次与本人评价函数、搜索调整、败局分析的分工由本人确认。公开 Python 版本含 minimax、alpha–beta、试走/撤销、棋子价值与位置加分。未找到把实际参赛二进制绑定到这个公开 Git SHA 的清单；技术说明指向具体源文件，排名归给团队。 |
+| 校园检索 | 本地 CS 121 双人组 M3 报告记录 55,393 份文档、磁盘倒排、BM25 和 20 项查询比较。第 17 项 `software engineering` 的布尔匹配按文档编号，将归档数据集排在前面；BM25 加小幅 URL 词项加权使相关学位、研究页排名上升。按团队署名，未把人为选定的 20 项查询用作通用准确率。 |
+| Canvas 提交研究 | IN4MATX 131 小组工作。本人确认与一位组员共同完成三份用户画像，D3 已提交。案例围绕文件名、时间、重交后的当前版本展开，用原创示意回执说明。原型实现、访谈与测试没有追加个人署名。 |
+
+[Checkers 的公开搜索与评价实现](https://github.com/Accelerator050717/Checkers_Student_AI/blob/a65131abe3b683b3dd7dca3bc040c710fb7ad6c8/src/checkers-python/StudentAI.py)
+
+CS 177 的 PageRank 和 CS 175 的 PixelCopter 策略梯度练习只列在课程简介。公开案例的素材与署名见 [视觉来源](VISUAL-SOURCES.md)。
+
+## 公司案例
+
+四个详情沿用旧地址。公司项目只采用本人确认的工作事实，以及原创流程图。网站与公开 Git 提交均不需要公司源码、接口地址、问诊资料、患者数据或后台截图。
+
+| Slug | 本人贡献与表达范围 |
+| --- | --- |
+| `context-ai` | 在 DoctorAppDemo 连接 Coze Workflow 摘要和后续问答，限定患者与问诊，处理切换问诊与刷新恢复。描述应用集成，临床质量不在案例证据范围内。 |
+| `yunxinyi` | 本人开发与迭代整个微信小程序客户端。V1 的 BLE 测量与断连恢复和 V2 患者只读查本人记录、报告分别描述。 |
+| `admin-modernization` | Vue 3 / Vben Admin 前端适配旧 Java 接口，涉及旧后端构建启动、登录、菜单权限、只读联调与部分失败重试。 |
+| `registry-integrity` | 阜外登记的病案号唯一性、编辑排除自身、软删除的一致性。未加入内部接口、病案号、真实记录或未提供的删除后复用规则。 |
