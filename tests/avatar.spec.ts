@@ -37,8 +37,8 @@ async function expectIdle(page: Page) {
   expect(await greetingAnimations(page)).toEqual([]);
 }
 async function expectRaised(page: Page) {
-  await expect.poll(async () => (await pose(page)).shoulder[6], { intervals: [40] }).toBeLessThan(-60);
-  await expect.poll(async () => (await pose(page)).elbow[6], { intervals: [40] }).toBeLessThan(-80);
+  await expect.poll(async () => (await pose(page)).shoulder[6], { intervals: [40] }).toBeLessThan(-44);
+  await expect.poll(async () => (await pose(page)).elbow[6], { intervals: [40] }).toBeLessThan(-94);
   expect(Math.abs((await pose(page)).head[6])).toBeLessThan(2.1);
   expect((await pose(page)).body[6]).toBe(0);
 }
@@ -96,7 +96,7 @@ test('real joint motion includes anticipation, staggered starts, a raised pause,
   expect(Math.max(...preparation.map(sample => sample.angles.shoulder))).toBeGreaterThan(2);
   expect(preparation.some(sample => sample.angles.shoulder > 1 && Math.abs(sample.angles.elbow) < .1 && Math.abs(sample.angles.wrist) < .1)).toBe(true);
   const waving = samples.filter(sample => sample.state === 'waving');
-  expect(waving.filter(sample => Math.abs(sample.angles.shoulder + 64) < 1).length).toBeGreaterThan(5);
+  expect(waving.filter(sample => Math.abs(sample.angles.shoulder + 50) < 1).length).toBeGreaterThan(5);
   const wrist = waving.map(sample => sample.angles.wrist);
   expect(Math.max(...wrist)).toBeGreaterThan(10);
   expect(Math.min(...wrist)).toBeLessThan(-9);
@@ -142,14 +142,19 @@ for (const phase of ['preparing', 'raising', 'waving', 'recovering']) {
   });
 }
 
-test('lock remains until the final joint finishes, even after the wrist is neutral', async ({ page }) => {
+test('lock remains while the wrist settles after the shoulder has returned', async ({ page }) => {
   await openReady(page);
   await page.locator(person).click();
-  await expect.poll(async () => (await greetingAnimations(page)).find(animation => animation.id.endsWith(':wrist'))?.state, { intervals: [20] }).toBe('finished');
-  await expect(page.locator(exhibit)).toHaveAttribute('data-state', 'recovering');
-  expect(Math.abs((await pose(page)).wrist[6])).toBeLessThan(.05);
-  expect(Math.abs((await pose(page)).shoulder[6])).toBeGreaterThan(1);
-  await rapidClicks(page);
+  const tail = await page.locator('.avatar-rig').evaluate(async svg => {
+    const shoulder = svg.getAnimations({ subtree: true }).find(a => a.id === 'avatar-greeting:shoulder')!;
+    await shoulder.finished;
+    const state = svg.closest('.avatar-exhibit')!.getAttribute('data-state');
+    const m = new DOMMatrix(getComputedStyle(svg.querySelector('[data-joint="wrist"]')!).transform);
+    svg.closest('button')!.click();
+    return { state, wrist: Math.atan2(m.b, m.a) * 180 / Math.PI };
+  });
+  expect(tail.state).toBe('recovering');
+  expect(Math.abs(tail.wrist)).toBeGreaterThan(.1);
   await expect(page.locator(exhibit)).toHaveAttribute('data-greeting-count', '1');
   await expectIdle(page);
   await page.locator(person).click(); await expectRaised(page); await expectIdle(page);
@@ -265,17 +270,69 @@ test('repeated navigation and theme switches do not stack rigs or leave an actio
   expect(errors).toEqual([]);
 });
 
-test('fine-pointer response moves only the head and blends from its current pose into greeting', async ({ page }) => {
+test('greeting keeps the pointing and breathing transforms that were already on screen', async ({ page }) => {
   await openReady(page, '/en/', false);
   const idle = await pose(page);
   const bounds = (await page.locator(person).boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width * .9, bounds.y + bounds.height * .3);
-  await expect.poll(async () => (await pose(page)).head[6]).toBeGreaterThan(1);
+  const look = () => page.locator('[data-head-look]').evaluate(el => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return Math.atan2(m.b, m.a) * 180 / Math.PI;
+  });
+  await expect.poll(look).toBeGreaterThan(1);
   expect((await pose(page)).body).toEqual(idle.body);
-  expect((await pose(page)).shoulder).toEqual(idle.shoulder);
+  // Start in the middle of the inhale. Keep the real browser clocks playing.
+  const breaths = page.locator('.avatar-rig');
+  await breaths.evaluate(svg => svg.getAnimations({ subtree: true })
+    .filter(a => a.id.startsWith('avatar-breath:')).forEach(a => { a.currentTime = 1400; }));
+  await breaths.evaluate(svg => {
+    const chest = svg.querySelector('[data-breath="chest"]')!;
+    function chestScale() { return new DOMMatrix(getComputedStyle(chest).transform).d; }
+    svg.closest('button')!.addEventListener('click', () => {
+      const before = chestScale();
+      requestAnimationFrame(() => svg.setAttribute('data-sampled-chest', JSON.stringify([before, chestScale()])));
+    }, { capture: true, once: true });
+  });
   await page.mouse.down(); await page.mouse.up();
+  await expect(breaths).toHaveAttribute('data-sampled-chest', /^\[/);
+  const [before, after] = JSON.parse((await breaths.getAttribute('data-sampled-chest'))!) as number[];
+  expect(before).toBeGreaterThan(1.003);
+  expect(Math.abs(after - before)).toBeLessThan(.003);
   await expectRaised(page); await expectIdle(page);
+  expect(await look()).toBeGreaterThan(1);
+  expect((await pose(page)).body).toEqual(idle.body);
+  const clock = await breaths.evaluate(svg => Number(svg.getAnimations({ subtree: true })
+    .find(a => a.id === 'avatar-breath:chest')!.currentTime));
+  expect(clock).toBeGreaterThan(4550);
   await page.mouse.move(0, 0); await page.waitForTimeout(200); await expectIdle(page);
+});
+
+test('breathing pauses offscreen and with the global control, and reduced motion restores rest', async ({ page }) => {
+  await openReady(page, '/zh/', false);
+  const clock = () => page.locator('[data-breath="chest"]').evaluate(el => {
+    const anim = el.getAnimations()[0];
+    return { state: anim.playState, time: Number(anim.currentTime), scale: new DOMMatrix(getComputedStyle(el).transform).d };
+  });
+  await expect.poll(async () => (await clock()).state).toBe('running');
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator(person).evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(0);
+  await expect.poll(async () => (await clock()).state).toBe('paused');
+  await page.waitForTimeout(100);
+  const stopped = await clock();
+  await page.waitForTimeout(170); expect(await clock()).toEqual(stopped);
+  await page.locator(person).scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await clock()).state).toBe('running');
+  await page.locator('[data-global-pause]').click();
+  await expect(page.locator('[data-global-pause]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await clock()).state).toBe('paused');
+  await page.waitForTimeout(100);
+  const held = await clock();
+  await page.waitForTimeout(170); expect(await clock()).toEqual(held);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => page.locator('[data-breath="chest"]').evaluate(el => ({
+    count: el.getAnimations().length,
+    scale: new DOMMatrix(getComputedStyle(el).transform).d,
+  }))).toEqual({ count: 0, scale: 1 });
 });
 
 test('live reduced motion cancels ongoing joint motion and provides a finite locked static acknowledgement', async ({ page }) => {
@@ -303,6 +360,29 @@ test('failed character layer retains the supplied full figure and a usable stati
   await expect(page.locator('.avatar-announcement')).not.toBeEmpty();
   await expect(page.locator(exhibit)).toHaveAttribute('data-state', 'idle');
   await expect(page.locator('main h1')).toBeVisible();
+});
+
+test('new sleeve and fingers arriving mid-gesture wait until rest to replace the original layers', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/(sleeve-bend|hand-opening)\.webp$/, async route => { await gate; await route.continue(); });
+  try {
+    await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator(exhibit)).toHaveAttribute('data-rig', 'ready');
+    const cloth = page.locator('svg[overflow=hidden]').filter({ has: page.locator('image[href$="sleeve-bend.webp"]') }).last();
+    const palm = page.locator('svg[overflow=hidden]').filter({ has: page.locator('image[href$="hand-opening.webp"]') }).last();
+    await expect(cloth).toHaveAttribute('visibility', 'hidden');
+    await page.locator(person).click();
+    await expectRaised(page);
+    const decoded = Promise.all(['sleeve-bend.webp', 'hand-opening.webp'].map(file =>
+      page.waitForResponse(response => response.url().endsWith(file))));
+    release(); await decoded;
+    await expect(cloth).toHaveAttribute('visibility', 'hidden');
+    await expect(palm).toHaveAttribute('visibility', 'hidden');
+    await expectIdle(page);
+    await expect(cloth).toHaveAttribute('visibility', 'visible');
+    await expect(palm).toHaveAttribute('visibility', 'visible');
+  } finally { release(); }
 });
 
 test('a stalled ice scene module cannot disable a ready articulated character', async ({ page }) => {

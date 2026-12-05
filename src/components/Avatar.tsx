@@ -1,7 +1,10 @@
-import { Component, useCallback, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useId, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
 import { ui, type Lang } from '../i18n/ui';
-import { GREETING_MS, REDUCED_GREETING_MS, gestureTimeline, greetingFrames, greetingPhaseAt, phaseStarts, parseRig, type AvatarRig, type GreetingPhase, type MovingJoint } from '../lib/avatar-motion';
+import { BREATH_MS, chestFrames, headBreathFrames, waistY, GREETING_MS, REDUCED_GREETING_MS, gestureTimeline, greetingFrames, greetingPhaseAt, phaseStarts, parseRig, type AvatarRig, type GreetingPhase, type MovingJoint } from '../lib/avatar-motion';
 import SceneFallback from './ice/SceneFallback';
+import AvatarHand, { handOpeningFrames } from './AvatarHand';
+import AvatarSleeve, { sleeveBendFrames } from './AvatarSleeve';
+import SoleShadow from './SoleShadow';
 import AvatarJointSurface from './AvatarJointSurface';
 import { isHistoryNavigation } from '../lib/navigation';
 import '../styles/avatar-interaction.css';
@@ -34,6 +37,15 @@ export default function Avatar({ lang }: { lang: Lang }) {
   const [sceneSettled, setSceneSettled] = useState(false);
   const [sceneTimedOut, setSceneTimedOut] = useState(false);
   const [dark, setDark] = useState(false);
+  const [sleeveReady, setSleeveReady] = useState(false);
+  const sleeveLoaded = useRef(false);
+  const sleevePose = useRef<SVGGElement>(null);
+  const clipId = useId();
+  const chest = useRef<SVGGElement>(null);
+  const headBreath = useRef<SVGGElement>(null);
+  const headLook = useRef<SVGGElement>(null);
+  const handPose = useRef<SVGGElement>(null);
+  const breathing = useRef<Animation[]>([]);
   const person = useRef<HTMLButtonElement>(null);
   const shoulder = useRef<SVGGElement>(null);
   const elbow = useRef<SVGGElement>(null);
@@ -50,9 +62,13 @@ export default function Avatar({ lang }: { lang: Lang }) {
   // Intentional finite gestures remain available while ambient motion is paused.
   // The optional WebGL scene is never a character readiness dependency.
   const canTrigger = ready && visible && pageVisible;
-  const current = useRef({ canTrigger, reduced, resourceFailed, greeting: t.greeting });
-  current.current = { canTrigger, reduced, resourceFailed, greeting: t.greeting };
+  const current = useRef({ canTrigger, reduced, resourceFailed, sleeveReady, greeting: t.greeting });
+  current.current = { canTrigger, reduced, resourceFailed, sleeveReady, greeting: t.greeting };
   const onSceneSettled = useCallback(() => setSceneSettled(true), []);
+  const onSleeveReady = useCallback(() => {
+    sleeveLoaded.current = true;
+    if (phaseRef.current === 'idle') setSleeveReady(true);
+  }, []);
 
   const resetPose = useCallback(() => {
     for (const joint of [shoulder, elbow, wrist, head]) if (joint.current) joint.current.style.transform = '';
@@ -65,7 +81,10 @@ export default function Avatar({ lang }: { lang: Lang }) {
   }, [resetPose]);
   const changePhase = useCallback((next: GreetingPhase) => {
     phaseRef.current = next;
-    if (mounted.current) setPhase(next);
+    if (mounted.current) {
+      setPhase(next);
+      if (next === 'idle' && sleeveLoaded.current) setSleeveReady(true);
+    }
   }, []);
   const cancelGesture = useCallback(() => {
     sequence.current++;
@@ -95,13 +114,17 @@ export default function Avatar({ lang }: { lang: Lang }) {
       setVisible(shown);
     }, { threshold: [0, .2] });
     if (person.current) observer.observe(person.current);
-    const onVisibility = () => { if (document.hidden) cancelGesture(); setPageVisible(!document.hidden); };
+    const onVisibility = () => {
+      const shown = !document.hidden && !printing.current && !suspended.current;
+      if (!shown) cancelGesture();
+      setPageVisible(shown);
+    };
     onVisibility(); document.addEventListener('visibilitychange', onVisibility);
-    const pageHide = () => { suspended.current = true; cancelGesture(); };
+    const pageHide = () => { suspended.current = true; setPageVisible(false); cancelGesture(); };
     const pageShow = () => { suspended.current = false; onVisibility(); theme(); };
     window.addEventListener('pagehide', pageHide); window.addEventListener('pageshow', pageShow);
-    const beforePrint = () => { printing.current = true; cancelGesture(); };
-    const afterPrint = () => { printing.current = false; };
+    const beforePrint = () => { printing.current = true; setPageVisible(false); cancelGesture(); };
+    const afterPrint = () => { printing.current = false; onVisibility(); };
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
     return () => {
@@ -156,6 +179,31 @@ export default function Avatar({ lang }: { lang: Lang }) {
     return () => { disposed = true; controller.abort(); };
   }, [prepareRig, rig, resourceFailed]);
 
+  useEffect(() => {
+    if (!rig || reduced || !chest.current?.animate || !headBreath.current) return;
+    const layers = [[chest.current, chestFrames], [headBreath.current, headBreathFrames]] as const;
+    for (const [node, frames] of layers) {
+      const animation = node.animate(frames, { duration: BREATH_MS, iterations: Infinity });
+      animation.id = 'avatar-breath:' + node.dataset.breath;
+      animation.pause();
+      animation.currentTime = 0;
+      breathing.current.push(animation);
+    }
+    return () => {
+      breathing.current.forEach(animation => animation.cancel());
+      breathing.current = [];
+    };
+  }, [rig, reduced]);
+
+  useEffect(() => {
+    const active = visible && pageVisible && !reduced && !backgroundPaused;
+    for (const animation of breathing.current) {
+      if (active) animation.play();
+      else animation.pause();
+    }
+    if (!active && headLook.current) headLook.current.style.transform = '';
+  }, [rig, visible, pageVisible, reduced, backgroundPaused]);
+
   const sayHello = useCallback(() => {
     if (phaseRef.current !== 'idle' || !current.current.canTrigger || suspended.current || printing.current || document.hidden) return;
     // Lock before React state, announcements or any .animate call can race.
@@ -172,7 +220,7 @@ export default function Avatar({ lang }: { lang: Lang }) {
       // Remove effects and restore every joint before unlocking input.
       releaseResources(); changePhase('idle');
     };
-    if (current.current.reduced || current.current.resourceFailed || !shoulder.current || !elbow.current || !wrist.current || !head.current) {
+    if (current.current.reduced || current.current.resourceFailed || !shoulder.current?.animate || !elbow.current || !wrist.current || !head.current) {
       resetPose();
       for (const [time, next] of [[80, 'raising'], [160, 'waving'], [320, 'recovering']] as const) {
         timers.current.push(setTimeout(() => showPhase(next), time));
@@ -181,22 +229,26 @@ export default function Avatar({ lang }: { lang: Lang }) {
       return;
     }
     try {
-      const initialHead = new DOMMatrix(getComputedStyle(head.current).transform);
-      const headDegrees = Math.atan2(initialHead.b, initialHead.a) * 180 / Math.PI;
-      resetPose();
       const joints = { shoulder, elbow, wrist, head };
       const start = document.timeline.currentTime;
       const created: Animation[] = [];
       animations.current = created;
-      for (const name of Object.keys(joints) as MovingJoint[]) {
-        const animation = joints[name].current!.animate(greetingFrames(name, headDegrees), {
-          duration: gestureTimeline[name].duration, fill: 'forwards', easing: 'linear',
-        });
-        animation.id = `avatar-greeting:${name}`;
+      const playTrack = (node: SVGGElement, id: string, frames: Keyframe[], duration: number) => {
+        const animation = node.animate(frames, { duration, fill: 'forwards' });
+        animation.id = id;
         // Each promise is handled even if a later joint fails to initialize.
         void animation.finished.catch(() => {});
         created.push(animation);
         if (typeof start === 'number') animation.startTime = start;
+      };
+      for (const name of Object.keys(joints) as MovingJoint[]) {
+        playTrack(joints[name].current!, `avatar-greeting:${name}`, greetingFrames(name), gestureTimeline[name].duration);
+      }
+      if (handPose.current) {
+        playTrack(handPose.current, 'avatar-hand:opening', handOpeningFrames(), GREETING_MS);
+      }
+      if (sleevePose.current && current.current.sleeveReady) {
+        playTrack(sleevePose.current, 'avatar-sleeve:bend', sleeveBendFrames(), gestureTimeline.elbow.duration);
       }
       const clock = created[0];
       const trackPhase = () => {
@@ -210,7 +262,7 @@ export default function Avatar({ lang }: { lang: Lang }) {
         }
       };
       // Native timelines interpolate between these three semantic boundaries.
-      // Read their actual clock after waking; unlock only via all four promises.
+      // Read their actual clock after waking; unlock only via all joint and finger promises.
       timers.current.push(setTimeout(trackPhase, phaseStarts[0]));
       timers.current.push(setTimeout(() => { if (sequence.current === ticket) cancelGesture(); }, GREETING_MS + 2000));
       void Promise.all(created.map(animation => animation.finished)).then(finish).catch(() => {
@@ -226,27 +278,39 @@ export default function Avatar({ lang }: { lang: Lang }) {
   return <div className={`avatar-exhibit ${reduced || !canTrigger ? 'is-still' : ''}`} data-ambient data-state={phase} data-greeting-count={accepted} data-rig={rig ? 'ready' : resourceFailed ? 'fallback' : 'loading'} data-action-ready={ready} data-scene-settled={sceneSettled}>
     <div className="brick-stage" aria-hidden="true">{mountScene ? <IceBoundary onFailure={onSceneSettled}><Suspense fallback={<SceneFallback />}><HeroBricks paused={backgroundPaused || reduced || !visible || !pageVisible || moving} dark={dark} onSettled={onSceneSettled} /></Suspense></IceBoundary> : <SceneFallback />}</div>
     <div className="person-wrap" onPointerMove={event => {
-      if (!current.current.canTrigger || reduced || backgroundPaused || phaseRef.current !== 'idle' || event.pointerType !== 'mouse' || !head.current) return;
+      if (!current.current.canTrigger || reduced || backgroundPaused || event.pointerType !== 'mouse' || !headLook.current) return;
       const bounds = event.currentTarget.getBoundingClientRect();
-      const degrees = Math.max(-2, Math.min(2, ((event.clientX - bounds.left) / bounds.width - .5) * 4));
-      head.current.style.transform = `rotate(${degrees}deg)`;
-    }} onPointerLeave={() => { if (phaseRef.current === 'idle') resetPose(); }}>
+      const degrees = Math.max(-1.5, Math.min(1.5, ((event.clientX - bounds.left) / bounds.width - .5) * 3));
+      headLook.current.style.transform = `rotate(${degrees}deg)`;
+    }} onPointerLeave={() => { if (headLook.current) headLook.current.style.transform = ''; }}>
       <button ref={person} className="person-button" onClick={sayHello} aria-label={t.greet} aria-busy={moving} disabled={!ready} onKeyDown={event => {
         if ((event.key === 'Enter' || event.key === ' ') && (event.repeat || phaseRef.current !== 'idle')) event.preventDefault();
       }}>
+        <SoleShadow />
         <img className={`avatar-image ${rig ? 'rig-replaced' : ''}`} src="/images/avatar/front-960.webp" srcSet="/images/avatar/front-480.webp 360w, /images/avatar/front-960.webp 720w" sizes="(max-width: 600px) 280px, 390px" width="720" height="960" fetchPriority="high" alt={lang === 'en' ? 'Mingyang’s ice-blue-haired character in a black hoodie' : '冰蓝发、黑色连帽衫的明阳公仔'} draggable={false} />
         {rig && <svg className="avatar-rig" viewBox="0 0 720 960" width="720" height="960" aria-hidden="true" data-moving={moving}>
-          <AvatarJointSurface joint="shoulder" at={rig.joints.shoulder} />
-          <g data-part="body">{layer('body')}</g>
-          <g ref={shoulder} data-joint="shoulder" style={origin('shoulder')}>
-            <AvatarJointSurface joint="elbow" at={rig.joints.elbow} />
-            {layer('upper-arm')}
-            <g ref={elbow} data-joint="elbow" style={origin('elbow')}>
-              <g ref={wrist} data-joint="wrist" style={origin('wrist')}>{layer('hand')}</g>
-              {layer('forearm')}
+          <defs>
+            <clipPath id={clipId + '-lower'}><rect x="0" y={waistY} width="720" height={960 - waistY} /></clipPath>
+            <clipPath id={clipId + '-upper'}><rect x="0" y="0" width="720" height={waistY + 1} /></clipPath>
+          </defs>
+          <g data-part="body" clipPath={`url(#${clipId}-lower)`}>{layer('body')}</g>
+          <g ref={chest} data-breath="chest" style={{ transformOrigin: `360px ${waistY}px` }}>
+            <AvatarJointSurface joint="shoulder" at={rig.joints.shoulder} />
+            <g clipPath={`url(#${clipId}-upper)`}>{layer('body')}</g>
+            <g ref={shoulder} data-joint="shoulder" style={origin('shoulder')}>
+              {!sleeveReady && <><AvatarJointSurface joint="elbow" at={rig.joints.elbow} />{layer('upper-arm')}</>}
+              <g ref={elbow} data-joint="elbow" style={origin('elbow')}>
+                <g ref={wrist} data-joint="wrist" style={origin('wrist')}><AvatarHand poseRef={handPose} moving={moving} /></g>
+                {!sleeveReady && layer('forearm')}
+              </g>
+              <AvatarSleeve poseRef={sleevePose} enabled={sleeveReady} onReady={onSleeveReady} />
             </g>
           </g>
-          <g ref={head} data-joint="head" style={origin('neck')}>{layer('head')}</g>
+          <g ref={headBreath} data-breath="head" style={origin('neck')}>
+            <g ref={headLook} data-head-look="" style={origin('neck')}>
+              <g ref={head} data-joint="head" style={origin('neck')}>{layer('head')}</g>
+            </g>
+          </g>
         </svg>}
       </button>
     </div>

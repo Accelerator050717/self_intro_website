@@ -57,7 +57,7 @@ test('viewport waves remain available while greeting and at the footer; hidden d
   await expect.poll(() => page.locator('[data-joint="shoulder"]').evaluate(el => {
     const matrix = new DOMMatrix(getComputedStyle(el).transform);
     return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
-  })).toBeLessThan(-60);
+  })).toBeLessThan(-44);
   await expect.poll(() => wavesMotion(page)).toBe('running');
   await expect(page.locator('.avatar-exhibit')).toHaveAttribute('data-state', 'idle');
   await expect.poll(() => wavesMotion(page)).toBe('running');
@@ -100,7 +100,7 @@ test('touch keeps stable covers and low-detail waves while preserving actual arm
     await expect.poll(() => page.locator('[data-joint="shoulder"]').evaluate(el => {
       const matrix = new DOMMatrix(getComputedStyle(el).transform);
       return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
-    })).toBeLessThan(-60);
+    })).toBeLessThan(-44);
     const card = page.locator('[data-light-card]').first();
     await card.scrollIntoViewIfNeeded();
     expect(await card.locator('.project-art').evaluate(el => getComputedStyle(el).transform)).toBe('none');
@@ -124,7 +124,7 @@ test('slow optional graphics settle to SVG within a bounded time and actual wavi
     await expect.poll(() => page.locator('[data-joint="shoulder"]').evaluate(el => {
       const m = new DOMMatrix(getComputedStyle(el).transform);
       return Math.atan2(m.b, m.a) * 180 / Math.PI;
-    })).toBeLessThan(-60);
+    })).toBeLessThan(-44);
     await expect(page.locator('main h1')).toBeVisible();
   } finally { release(); }
 });

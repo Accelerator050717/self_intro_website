@@ -213,7 +213,7 @@ test('global pause freezes draws, pointer and shader time; legitimate static upd
   await expect.poll(() => page.locator('[data-joint="shoulder"]').evaluate(el => {
     const matrix = new DOMMatrix(getComputedStyle(el).transform);
     return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
-  })).toBeLessThan(-60);
+  })).toBeLessThan(-44);
   expect((await probe(page)).draws).toBe(paused.draws);
   await expect(page.locator('.avatar-exhibit')).toHaveAttribute('data-state', 'idle');
   expect((await probe(page)).draws).toBe(paused.draws);

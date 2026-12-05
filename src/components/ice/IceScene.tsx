@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping, CubeUVReflectionMapping, DataTexture, Group, HalfFloatType, Line, LinearFilter, LinearSRGBColorSpace, Mesh, NoToneMapping, OrthographicCamera, RGBAFormat, SRGBColorSpace, Vector3, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three';
 import IceBrick, { IceBrickResources } from './IceBrick';
 import { studioPalette } from './studio-palette';
+import { stageBricks, stageCamera } from './hero-arrangement';
 
 type SceneProps = {
   active: boolean; interactive?: boolean; dark?: boolean;
@@ -151,9 +152,9 @@ function Studio({ dark, onReady, onFailure, onPrepared }: Pick<SceneProps, 'dark
   }, [gl, onFailure]);
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera)) return;
-    camera.zoom = Math.min(size.width / 7.1, size.height / 7.75);
-    camera.position.set(7, 8, 12);
-    camera.lookAt(0, 2.75, 0);
+    camera.zoom = Math.min(size.width / stageCamera.width, size.height / stageCamera.height);
+    camera.position.set(...stageCamera.position);
+    camera.lookAt(0, stageCamera.targetY, 0);
     camera.updateProjectionMatrix();
     if (backdrop.current) {
       const direction = camera.getWorldDirection(new Vector3());
@@ -203,11 +204,7 @@ function SoftShadow() {
 
 function HeroArrangement({ interactive }: { interactive: boolean }) {
   return <>
-    <IceBrick position={[-0.65, 0.22, 0.04]} rotation={-0.16} scale={1.4} />
-    <IceBrick position={[0.55, -0.08, 0.58]} rotation={-0.16} scale={1.35} pale />
-    <IceBrick kind="2x2" position={[-2.1, 0.04, 1.4]} rotation={0.28} scale={0.76} interactive={interactive} />
-    <IceBrick kind="2x2" position={[2.05, 1.25, -0.9]} rotation={0.23} scale={0.7} interactive={interactive} pale />
-    <IceBrick kind="2x2" position={[2.45, -0.05, 1.1]} rotation={-0.36} scale={0.54} interactive={interactive} />
+    {stageBricks.map(brick => <IceBrick key={brick.position.join(',')} {...brick} interactive={interactive && brick.interactive} />)}
     <SoftShadow />
   </>;
 }
@@ -215,7 +212,7 @@ function HeroArrangement({ interactive }: { interactive: boolean }) {
 export default function IceScene({ active, interactive = false, dark = false, onReady, onFailure }: SceneProps) {
   const [prepared, setPrepared] = useState(false);
   const onPrepared = useCallback(() => setPrepared(true), []);
-  return <Canvas className="ice-canvas" orthographic camera={{ position: [7, 8, 12], zoom: 70, near: 0.1, far: 70 }}
+  return <Canvas className="ice-canvas" orthographic camera={{ position: stageCamera.position, zoom: 70, near: 0.1, far: 70 }}
     frameloop={active && prepared ? 'demand' : 'never'} dpr={[1, 1.25]}
     gl={{ alpha: true, antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true }}
     onCreated={({ gl }) => {

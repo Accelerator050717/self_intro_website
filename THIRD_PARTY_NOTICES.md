@@ -95,6 +95,11 @@ continue to apply. The ten user-linked pose PNG originals are private verificati
 references and are not distributed with this repository. Research scope and URLs
 are recorded in `docs/VISUAL-SOURCES.md`.
 
+The December hand-opening sequence uses registered hand crops from the
+owner-supplied half-open and open-palm references. The moving sleeve uses the
+character's existing hoodie artwork. The registration and animation are local
+to this portfolio. No additional animation runtime is distributed.
+
 ## Overcooked-AI replay graphics
 
 The complete frozen-policy replay and its two stills contain graphics rendered

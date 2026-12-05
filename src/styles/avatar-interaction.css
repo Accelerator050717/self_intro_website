@@ -1,17 +1,39 @@
 @layer components {
+  .portfolio-hero .avatar-exhibit { container-type: size; }
+  /* Match the orthographic camera and SVG stage's 550:600 registration. */
+  .portfolio-hero .person-wrap {
+    width: min(60.75cqh, 66.27cqw);
+    height: min(81cqh, 88.36cqw);
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -62.4%);
+  }
+  .sole-shadow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: #193d51;
+  }
+  .avatar-exhibit .avatar-image { position: relative; }
+  .avatar-exhibit .avatar-image, .avatar-exhibit .avatar-rig { filter: none; }
+  [data-theme='dark'] .sole-shadow { color: #081b30; }
+  [data-theme='dark'] .avatar-exhibit :is(.avatar-image, .avatar-rig) {
+    filter: brightness(.94) saturate(.96);
+  }
   .person-button {
     cursor: pointer;
     touch-action: manipulation;
     outline-offset: 3px;
-    transition: filter 160ms ease, outline-color 160ms ease;
+    transition: outline-color 160ms ease;
   }
   .person-button:focus-visible { outline: 3px solid var(--accent); }
-  .person-button:hover:not(:disabled) { filter: brightness(1.035); }
+  .avatar-exhibit .person-button:hover { filter: none; }
   .person-button[aria-busy='true'] { cursor: default; }
-  .person-button[aria-busy='true']:hover { filter: none; }
-  .avatar-rig [data-joint='head'] { transition: transform 180ms ease; }
-  .avatar-rig[data-moving='true'] [data-joint='head'] { transition: none; }
+  .avatar-exhibit .avatar-rig [data-joint='head'] { transition: none; }
+  .avatar-rig [data-head-look] { transition: transform 210ms ease-out; }
   @media (prefers-reduced-motion: reduce) {
-    .person-button, .avatar-rig [data-joint='head'] { transition: none; }
+    .person-button, .avatar-rig [data-head-look] { transition: none; }
   }
 }

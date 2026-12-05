@@ -1,24 +1,46 @@
 import { useId } from 'react';
+import { stageBricks, stageCamera, type StageBrick } from './hero-arrangement';
 import './ice.css';
 
-function FlatBrick({ x, y, columns = 4, scale = 1, tone = 0, gradient }: { x: number; y: number; columns?: 2 | 4; scale?: number; tone?: number; gradient: string }) {
-  const width = columns * 30;
-  const depth = 60;
-  const height = 28;
-  const point = (u: number, v: number, h = 0) => [(u - width / 2 - v + depth / 2) * 0.88, (u - width / 2 + v - depth / 2) * 0.44 - h];
-  const poly = (vertices: number[][]) => vertices.map(p => p.join(',')).join(' ');
-  const a = point(0, 0), b = point(width, 0), c = point(width, depth), d = point(0, depth);
-  const lower = ([px, py]: number[]) => [px, py + height];
+const [cameraX, cameraY, cameraZ] = stageCamera.position;
+const cameraYaw = Math.atan2(cameraX, cameraZ);
+const cameraPitch = Math.atan2(cameraY - stageCamera.targetY, Math.hypot(cameraX, cameraZ));
+const pixelsPerUnit = 600 / stageCamera.height;
+const rounded = (n: number) => Math.round(n * 100) / 100;
+
+function FlatBrick({ brick, gradient }: { brick: StageBrick; gradient: string }) {
+  const { position: [x, y, z], rotation, scale } = brick;
+  const columns = brick.kind === '2x2' ? 2 : 4;
+  const angle = cameraYaw - rotation;
+  const unit = pixelsPerUnit * scale;
+  // Orthographic projection of the same top face the WebGL camera will show.
+  const px = 275 + pixelsPerUnit * (x * Math.cos(cameraYaw) - z * Math.sin(cameraYaw));
+  const py = 300 + pixelsPerUnit * ((stageCamera.targetY - y) * Math.cos(cameraPitch)
+    + (x * Math.sin(cameraYaw) + z * Math.cos(cameraYaw)) * Math.sin(cameraPitch));
+  const point = (across: number, forward: number, height: number) => [
+    rounded(unit * (across * Math.cos(angle) - forward * Math.sin(angle))),
+    rounded(unit * ((across * Math.sin(angle) + forward * Math.cos(angle)) * Math.sin(cameraPitch) - height * Math.cos(cameraPitch))),
+  ];
+  const poly = (points: number[][]) => points.map(p => p.join(',')).join(' ');
+  const w = (columns * .46 - .03) / 2;
+  const d = .445;
+  const corners = [[-w, -d], [w, -d], [w, d], [-w, d]];
+  const [a, b, c, e] = corners.map(([u, v]) => point(u, v, .25));
+  const [, bottomB, bottomC, bottomE] = corners.map(([u, v]) => point(u, v, -.25));
   const studs = [];
-  for (let u = 15; u < width; u += 30) for (let v = 15; v < depth; v += 30) studs.push(point(u, v));
-  return <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={tone === 1 ? 0.78 : 1} strokeLinejoin="round">
-    <polygon points={poly([d, c, lower(c), lower(d)])} fill={`url(#${gradient}-front)`} stroke="var(--ice-svg-edge)" strokeWidth="1.4" />
-    <polygon points={poly([b, c, lower(c), lower(b)])} fill={`url(#${gradient}-side)`} stroke="var(--ice-svg-edge)" strokeWidth="1.4" />
-    <polygon points={poly([a, b, c, d])} fill={`url(#${gradient}-top)`} stroke="var(--ice-svg-rim)" strokeWidth="2" />
-    <path d={`M ${d[0] + 5} ${d[1] + 6} L ${c[0]} ${c[1] + 6} L ${b[0] - 5} ${b[1] + 6}`} fill="none" stroke="white" strokeOpacity=".6" />
-    {studs.map(([px, py], i) => <g key={i}>
-      <path d={`M ${px - 9} ${py - 7} v 8 a 9 4.5 0 0 0 18 0 v -8`} fill={`url(#${gradient}-front)`} stroke="var(--ice-svg-edge)" strokeWidth="1" />
-      <ellipse cx={px} cy={py - 7} rx="9" ry="4.5" fill={`url(#${gradient}-top)`} stroke="var(--ice-svg-rim)" strokeWidth="1.2" />
+  for (let i = 0; i < columns; i++) {
+    if (brick.smoothCenter && i > 0 && i < columns - 1) continue;
+    for (const v of [-.23, .23]) studs.push(point((i - (columns - 1) / 2) * .46, v, .38));
+  }
+  const rx = rounded(.14 * unit), ry = rounded(rx * Math.sin(cameraPitch));
+  const h = rounded(.13 * unit * Math.cos(cameraPitch));
+  return <g transform={`translate(${rounded(px)} ${rounded(py)})`} strokeLinejoin="round">
+    <polygon points={poly([e, c, bottomC, bottomE])} fill={`url(#${gradient}-front)`} stroke="var(--ice-svg-edge)" />
+    <polygon points={poly([b, c, bottomC, bottomB])} fill={`url(#${gradient}-side)`} stroke="var(--ice-svg-edge)" />
+    <polygon data-ice-landing={brick.smoothCenter || undefined} points={poly([a, b, c, e])} fill={`url(#${gradient}-top)`} stroke="var(--ice-svg-rim)" strokeWidth="1.4" />
+    {studs.sort((p, q) => p[1] - q[1]).map(([cx, cy], i) => <g key={i}>
+      <path d={`M ${cx - rx} ${cy} v ${h} a ${rx} ${ry} 0 0 0 ${2 * rx} 0 v ${-h}`} fill={`url(#${gradient}-front)`} stroke="var(--ice-svg-edge)" />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${gradient}-top)`} stroke="var(--ice-svg-rim)" />
     </g>)}
   </g>;
 }
@@ -34,9 +56,6 @@ export default function SceneFallback({ className = '' }: { mode?: 'hero'; class
       <radialGradient id={`${gradient}-shadow`}><stop stopColor="#4d7898" stopOpacity=".2" /><stop offset="1" stopColor="#4d7898" stopOpacity="0" /></radialGradient>
     </defs>
     <ellipse cx="275" cy="550" rx="215" ry="42" fill={`url(#${gradient}-shadow)`} />
-    <FlatBrick x={419} y={376} columns={2} scale={0.8} tone={1} gradient={gradient} />
-    <FlatBrick x={281} y={497} columns={4} scale={1.55} gradient={gradient} />
-    <FlatBrick x={118} y={545} columns={2} scale={0.8} gradient={gradient} />
-    <FlatBrick x={450} y={544} columns={2} scale={0.64} tone={1} gradient={gradient} />
+    {stageBricks.map(brick => <FlatBrick key={brick.position.join(',')} brick={brick} gradient={gradient} />)}
   </svg>;
 }

@@ -126,3 +126,7 @@
 - **GoldenCamp** 展示 v0.3 Windows 开发构建中的第一人称木屋。原图 SHA-256 为 `08bab866557b40b35727daf2e636088c5e9333f47c4a3cd15b16ce7ea71a59fe`，与图库证据清单一致。本站裁掉系统标题栏，转为 WebP，保留游戏帧内容和 Development Build 角标。[实机原图](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/art-sample01/images/first-person-cabin.png) · [图库证据清单](https://github.com/Accelerator050717/GoldenCamp/blob/9791112010da8e39c52df66c468ae48e0b716672/docs/art-sample01/evidence.json)
 - **BackToIt** 采用作者 v0.1 扩展的浏览器测试截图，截取相同参数方程任务在保存前及重开侧栏时的界面区域，转为无损 WebP。测试自建文本、选中段落、下一步和截图步骤均可在公开源码中核对。站内正文提供中英说明。[测试用例](https://github.com/Accelerator050717/BackToIt/blob/776e2486f9ec2404f13e41cd04d70614e02d0763/e2e/extension.spec.ts)
 - **原创插图** 为 Course Survival Pack 绘制讲义与出处卡，Checkers 绘制示意跳吃局面，CS 121 绘制示意结果摘要，Canvas 案例绘制两次提交票据。文件名、时间、讲义文字和棋盘只用于演示。百洋四项继续使用本站绘制的流程图。
+
+## 首页公仔补充素材 · 2026 年 12 月
+
+角色沿用本人提供的冰蓝发、黑卫衣正面原画。局部张掌使用同一角色已有参考图 03 的半开手和 05 的张掌，镜像并对齐网页人物的活动腕轴。衣袖取自原正面衣料。补间、接触阴影和冰台排列由本站实现。发布内容只含网页所需的派生图，十张完整姿势图留在本机。

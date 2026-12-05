@@ -66,8 +66,8 @@ export function IceBrickResources({ dark = false, children }: { dark?: boolean; 
   return <BrickResources.Provider value={resources}>{children}</BrickResources.Provider>;
 }
 
-export default function IceBrick({ kind = '2x4', position = [0, 0, 0], rotation = 0, scale = 1, pale = false, interactive = false }: {
-  kind?: BrickKind; position?: [number, number, number]; rotation?: number; scale?: number; pale?: boolean; interactive?: boolean;
+export default function IceBrick({ kind = '2x4', position = [0, 0, 0], rotation = 0, scale = 1, pale = false, interactive = false, smoothCenter = false }: {
+  kind?: BrickKind; position?: [number, number, number]; rotation?: number; scale?: number; pale?: boolean; interactive?: boolean; smoothCenter?: boolean;
 }) {
   const resources = useContext(BrickResources);
   if (!resources) throw new Error('IceBrick needs IceBrickResources');
@@ -76,6 +76,7 @@ export default function IceBrick({ kind = '2x4', position = [0, 0, 0], rotation 
   const studs = useRef<InstancedMesh>(null);
   const [hovered, setHovered] = useState(false);
   const columns = kind === '2x4' ? 4 : 2;
+  const studCount = (smoothCenter ? 2 : columns) * 2;
   const baseMaterial = pale ? resources.pale : resources.blue;
   const localPoint = useMemo(() => new Vector3(), []);
   const highlight = useMemo(() => {
@@ -115,19 +116,21 @@ export default function IceBrick({ kind = '2x4', position = [0, 0, 0], rotation 
   useEffect(() => {
     const instance = studs.current;
     return () => instance?.dispose();
-  }, [resources.stud, resources.blue, columns]);
+  }, [resources.stud, resources.blue, studCount]);
   useLayoutEffect(() => {
     if (!studs.current) return;
     const matrix = new Matrix4();
+    let index = 0;
     for (let x = 0; x < columns; x++) {
+      if (smoothCenter && x > 0 && x < columns - 1) continue;
       for (let z = 0; z < 2; z++) {
         matrix.makeTranslation((x - (columns - 1) / 2) * STUD_PITCH, BODY_HEIGHT / 2 + 0.06, (z - 0.5) * STUD_PITCH);
-        studs.current.setMatrixAt(x * 2 + z, matrix);
+        studs.current.setMatrixAt(index++, matrix);
       }
     }
     studs.current.instanceMatrix.needsUpdate = true;
     studs.current.computeBoundingSphere();
-  }, [columns, resources.stud, resources.blue]);
+  }, [columns, resources.stud, resources.blue, smoothCenter]);
   return <group ref={group} position={[position[0], position[1] + (hovered && interactive ? 0.055 : 0), position[2]]} rotation={[0, rotation, 0]} scale={scale} dispose={null}
     onPointerOver={interactive ? moveHighlight : undefined}
     onPointerMove={interactive ? moveHighlight : undefined}
@@ -139,6 +142,6 @@ export default function IceBrick({ kind = '2x4', position = [0, 0, 0], rotation 
     <mesh geometry={resources.bubble} material={resources.bubbleMaterial} position={[columns * 0.075, 0.02, 0.295]} scale={0.48} />
     <mesh geometry={resources.bubble} material={resources.bubbleMaterial} position={[-columns * 0.07, 0.07, 0.26]} scale={0.7} />
     <lineSegments geometry={resources.vein} material={resources.veinMaterial} scale={[columns / 4, 1, 1]} raycast={ignoreDecorativeRaycast} />
-    <instancedMesh ref={studs} args={[resources.stud, resources.blue, columns * 2]} material={material} castShadow receiveShadow />
+    <instancedMesh ref={studs} args={[resources.stud, resources.blue, studCount]} material={material} castShadow receiveShadow />
   </group>;
 }

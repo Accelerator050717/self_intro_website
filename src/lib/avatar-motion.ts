@@ -21,8 +21,8 @@ export function parseRig(value: unknown): AvatarRig {
   return rig;
 }
 
-// Idle is assigned only after ALL joint promises resolve and pose cleanup.
-export const phaseStarts = [320, 1140, 2500] as const;
+// Phase is descriptive. Input unlocks only after every native effect finishes.
+export const phaseStarts = [245, 1080, 2380] as const;
 export function greetingPhaseAt(elapsed: number, reduced = false): Exclude<GreetingPhase, 'idle'> {
   const [raising, waving, recovering] = reduced ? [80, 160, 320] : phaseStarts;
   if (elapsed < raising) return 'preparing';
@@ -31,53 +31,106 @@ export function greetingPhaseAt(elapsed: number, reduced = false): Exclude<Greet
   return 'recovering';
 }
 
-const soft = 'cubic-bezier(.42, 0, .58, 1)';
-const lift = 'cubic-bezier(.28, .02, .2, 1)';
-const settle = 'cubic-bezier(.18, .65, .32, 1)';
-const returnEase = 'cubic-bezier(.4, 0, .25, 1)';
-type PosePoint = { at: number; degrees: number; easing: string };
-const point = (at: number, degrees: number, easing = soft): PosePoint => ({ at, degrees, easing });
+type PosePoint = readonly [milliseconds: number, degrees: number];
+type JointTrack = { duration: number; points: readonly PosePoint[] };
 
-// Reference images show viewer-left waving. This registered viewer-right rig
-// adapts mirrored height/shape constraints without mirroring the face or making
-// up unseen palm surfaces. Distinct starts/ends, preparation, a raised pause and
-// per-segment easing replace the former common-offset/common-ease angle table.
-export const gestureTimeline: Record<MovingJoint, { duration: number; points: PosePoint[] }> = {
-  shoulder: { duration: GREETING_MS, points: [
-    point(0, 0), point(160, 2.5), point(320, 1, lift),
-    point(820, -54, settle), point(1080, -64), point(1300, -64),
-    point(1600, -63.4), point(1940, -64), point(2300, -63.5), point(2500, -64, returnEase),
-    point(2810, -38, returnEase), point(3160, -7, settle), point(3400, 0),
+// The upper arm stays low. Flexing the elbow carries the palm up to the cheek.
+// Each outward forearm swing leads the wrist, with less travel on the second.
+// On the way down the shoulder relaxes first while the bent elbow carries the hand.
+export const gestureTimeline: Record<MovingJoint, JointTrack> = {
+  shoulder: { duration: 3150, points: [
+    [0, 0], [135, 2.6], [245, .4], [435, -12], [700, -35], [958, -48.4], [1080, -50],
+    [1240, -50], [1510, -51.7], [1780, -49.5], [2005, -50.9], [2250, -49.8],
+    [2380, -49], [2580, -43], [2810, -22], [3040, -3], [3150, 0],
   ] },
-  elbow: { duration: 3280, points: [
-    point(0, 0), point(200, 0), point(350, -4, lift), point(610, -21, lift),
-    point(920, -70, settle), point(1140, -86), point(1320, -86),
-    point(1740, -85.5), point(2150, -86), point(2810, -86, returnEase),
-    point(2980, -56, returnEase), point(3170, -9, settle), point(3280, 0),
+  elbow: { duration: 3290, points: [
+    [0, 0], [140, 0], [280, -2.8], [435, -15], [640, -49], [855, -83], [1090, -104],
+    [1210, -105.8], [1280, -105.8], [1490, -97.5], [1760, -110.8],
+    [1990, -101.6], [2220, -108], [2370, -105.5], [2510, -104.5],
+    [2680, -96], [2835, -73], [3040, -33], [3190, -7], [3290, 0],
   ] },
-  wrist: { duration: 2780, points: [
-    point(0, 0), point(430, 0), point(660, -2), point(1060, -5), point(1280, -5),
-    point(1510, 11), point(1760, -10), point(2020, 8), point(2270, -6),
-    point(2480, 2, settle), point(2680, -.5, settle), point(2780, 0),
+  wrist: { duration: GREETING_MS, points: [
+    [0, 0], [270, 0], [455, 3.3], [700, 6.2], [965, -2], [1175, -6.6], [1295, -6.6],
+    [1565, 12.3], [1835, -11.1], [2065, 7.9], [2290, -6.3], [2435, -1.4],
+    [2640, 6.6], [2810, 9.3], [3080, 5.4], [3210, 2.7], [3310, -.7], [3400, 0],
   ] },
-  head: { duration: 3340, points: [
-    point(0, 0), point(100, .4), point(320, -.7), point(780, -1.5),
-    point(1200, -1.8), point(1680, -1.25), point(2110, -1.5),
-    point(2500, -1), point(2980, -.3, settle), point(3340, 0),
+  head: { duration: 3360, points: [
+    [0, 0], [125, .28], [335, -.48], [840, .75], [1190, 1.3],
+    [1550, 1.52], [1870, .84], [2160, 1.12], [2420, .94], [2850, .38],
+    [3140, -.12], [3360, 0],
   ] },
 };
 
-export function greetingFrames(joint: MovingJoint, initialHeadDegrees = 0): Keyframe[] {
-  const track = gestureTimeline[joint];
-  return track.points.map(({ at, degrees, easing }, index) => ({
-    offset: at / track.duration,
-    transform: `rotate(${joint === 'head' && index === 0 ? initialHeadDegrees : degrees}deg)`,
-    easing,
-  }));
+// At a turnaround or hold the tangent is zero. Within a continuous reach the
+// two sides of a pose have the same angular velocity, even with uneven timings.
+function tangent(points: readonly PosePoint[], i: number) {
+  if (i === 0 || i === points.length - 1) return 0;
+  const [t0, a0] = points[i - 1], [t, a] = points[i], [t1, a1] = points[i + 1];
+  const incoming = (a - a0) / (t - t0), outgoing = (a1 - a) / (t1 - t);
+  if (incoming * outgoing <= 0) return 0;
+  return 2 / (1 / incoming + 1 / outgoing);
 }
 
-// Historical recording scripts can still read normalized points. Runtime uses
-// the full independent durations and easing tracks above.
+// The registered sleeve atlas uses the same Hermite interpolation that the
+// browser receives below in cubic-bezier form. This is sampled at setup only.
+export function jointAngleAt(joint: MovingJoint, time: number) {
+  const { points } = gestureTimeline[joint];
+  const next = points.findIndex(([at]) => at > time);
+  if (next === 0) return points[0][1];
+  if (next === -1) return points[points.length - 1][1];
+  const i = next - 1;
+  const [t0, a0] = points[i], [t1, a1] = points[i + 1];
+  const span = t1 - t0, u = (time - t0) / span, v = 1 - u;
+  return (1 + 2 * u) * v * v * a0 + u * v * v * span * tangent(points, i)
+    + u * u * (3 - 2 * u) * a1 - u * u * v * span * tangent(points, i + 1);
+}
+
+export function forearmScaleAt(degrees: number) {
+  const arc = Math.sin(Math.PI * Math.min(1, Math.abs(degrees) / 98));
+  return 1 - .125 * arc * arc;
+}
+
+export function greetingFrames(joint: MovingJoint): Keyframe[] {
+  const { duration, points } = gestureTimeline[joint];
+  return points.map(([at, degrees], i) => {
+    const next = points[i + 1];
+    let easing = 'linear';
+    if (next && next[1] !== degrees) {
+      const scale = (next[0] - at) / (3 * (next[1] - degrees));
+      const a = (tangent(points, i) * scale).toFixed(5);
+      const b = (1 - tangent(points, i + 1) * scale).toFixed(5);
+      easing = `cubic-bezier(0.333333, ${a}, 0.666667, ${b})`;
+    }
+    let transform = `rotate(${degrees}deg)`;
+    if (joint === 'shoulder') {
+      // A small rise of the shoulder girdle under the hood leads the forearm.
+      const lift = Math.max(0, -degrees) / 50;
+      transform = `translate(${1.6 * lift}px, ${-2.6 * lift}px) ${transform}`;
+    }
+    if (joint === 'elbow') {
+      // Shorten the projected sleeve as it comes towards the visitor, then
+      // open back to its full visible length in the high pose.
+      transform += ` scaleY(${forearmScaleAt(degrees)})`;
+    }
+    return { offset: at / duration, transform, easing };
+  });
+}
+
 export const greetingTracks = Object.fromEntries(Object.entries(gestureTimeline).map(([joint, track]) =>
-  [joint, track.points.map(({ at, degrees }) => [at / track.duration, degrees])],
+  [joint, track.points.map(([at, degrees]) => [at / track.duration, degrees])],
 )) as Record<MovingJoint, [number, number][]>;
+
+// Two breaths of different depth, with a quiet interval after each exhale.
+// These envelopes run in a separate coordinate space from the gesture.
+export const BREATH_MS = 11800;
+export const waistY = 666;
+const chestBeats = [[0, 0], [560, 0], [2240, 1], [4560, 0], [6420, 0], [7790, .76], [9860, 0], [11800, 0]];
+const headBeats = [[0, 0], [740, 0], [2430, 1], [4770, 0], [6650, 0], [7970, .73], [10120, 0], [11800, 0]];
+const breathEase = 'cubic-bezier(.38, 0, .46, 1)';
+export const chestFrames: Keyframe[] = chestBeats.map(([at, depth]) => ({
+  offset: at / BREATH_MS, easing: breathEase, transform: `scaleY(${1 + .017 * depth})`,
+}));
+export const headBreathFrames: Keyframe[] = headBeats.map(([at, depth]) => ({
+  offset: at / BREATH_MS, easing: breathEase,
+  transform: `translateY(${-3.25 * depth}px) rotate(${.28 * depth}deg)`,
+}));

@@ -301,7 +301,7 @@ def main() -> None:
         "motionSource": "src/lib/avatar-motion.ts; independent native joint timelines, exact completion before unlock", "layers": {},
         "encoding": "WebP quality 95; exact alpha; RGB of fully transparent pixels cleared before encoding",
         "method": "Hand-traced subpixel masks on the supplied derivative; original RGBA interior; local collar texture backing and sleeve edge extension only.",
-        "limitations": ["2D articulated photo layers, not a 3D model", "The supplied small hand remains in its original gently curled pose", "Use the checked angle range; unseen back surfaces are not synthesized"],
+        "limitations": ["2D articulated image layers", "The base hand is gently curled. AvatarHand and AvatarSleeve optionally add the registered palm opening and cloth bend.", "Use the checked angle range; unseen back surfaces are not synthesized"],
     }
     for name, layer in layers.items():
         path = OUT / f"{name}.webp"

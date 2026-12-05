@@ -1,5 +1,7 @@
 # 人物动作与整站交互修订
 
+2026 年 12 月的首页公仔待机、掌形和落脚位置精修见[动作说明与同机位录像](reports/avatar-polish/review.md)。下文保留 10 月版本的时间点和验收记录。
+
 本轮日期：2026-10-12。继续已有 Astro 双语网站、五层人物 rig、Three.js 冰积木和 React Bits GradientWaves 背景，改进主动人物动作与局部页面反馈。没有新增运行依赖或替换背景算法。六个项目正文、公开联系配置及中英文路由沿用现有内容。
 
 本轮从 `feat/gradient-waves-background` 的 `119a81967023030e18809fefc6ba0ae676294ee7` 和现有工作区继续，交付分支为 `codex/avatar-interaction-revision`。未提交的用户 JSON 保留原状并明确排除公开提交。没有回退 `main` 或重建网站。先前轮次的统计不作为本轮结果，历史记录保留于 [GRADIENT-WAVES.md](GRADIENT-WAVES.md)、[VISUAL-UPGRADE.md](VISUAL-UPGRADE.md) 和 [REVISION-AVATAR.md](REVISION-AVATAR.md)。
