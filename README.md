@@ -36,18 +36,24 @@ npm.cmd run preview -- --port 4321
 
 ## 验证
 
+准备 Node.js 和锁定依赖后，在根目录执行完整验收。使用已安装的桌面 Chrome 时可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='chrome'`。使用 Playwright 自带的 Chromium 时，首次需运行 `npx.cmd playwright install chromium`。
+
 ```powershell
-$env:REPORT_DIRECTORY='.verification/portfolio-dec'
-New-Item -ItemType Directory -Force $env:REPORT_DIRECTORY | Out-Null
-npm.cmd run check
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-npx.cmd playwright install chromium
-npm.cmd run test:e2e
+npm.cmd run verify
 ```
 
-E2E 可通过 `PREVIEW_PORT` 指定生产预览端口。做新旧配对性能测量时，先分别保存对应版本的生产构建并开启两个本机预览，再独立运行：
+`verify` 依次运行 Astro 检查、ESLint、Vitest、生产构建和 Playwright，任一步失败即停止。Playwright 用 `--ignore-lock` 以前台进程预览本轮的 `dist/`，避免 Astro 在 Agent 环境转入后台后失去测试进程管理。默认端口 4321 被占用时，可设置 `$env:PREVIEW_PORT='4397'` 选择空闲端口。仅在明确要测试已启动的同一构建时设置 `REUSE_PREVIEW=1`。同一工作区的完整验收串行运行，因为构建共享 `dist/`。
+
+HTML、JSON、失败 trace 和测试截图默认位于 `.verification/e2e/`。重跑会刷新测试输出，调查失败或对比版本时先用 `REPORT_DIRECTORY` 指向新的任务目录。显式设置 `SCREENSHOT_DIRECTORY` 可另存四张站点截图。定向复测使用同一配置，例如修订人物说明时可在生产构建后运行：
+
+```powershell
+$env:REPORT_DIRECTORY='.verification/greeting-review'
+npm.cmd run test:e2e -- tests/avatar.spec.ts -g 'home remains idle|Enter and Space|background pause persists'
+```
+
+任务与对应代码、事实来源和测试的索引见 [AGENTS.md](AGENTS.md)。既有轮次的验收脚本有专用假设，例如 `scripts/verify-clean-install.ps1` 按当时的 24 页校验；选择专项检查前核对其输入、输出和适用版本。
+
+做新旧配对性能测量时，先分别保存对应版本的生产构建并开启两个本机预览，再独立运行：
 
 ```powershell
 node scripts/audit-portfolio-motion.mjs paired http://127.0.0.1:4441 http://127.0.0.1:4442
