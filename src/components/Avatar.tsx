@@ -1,9 +1,9 @@
-import { Component, useCallback, useEffect, useId, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useId, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
 import { ui, type Lang } from '../i18n/ui';
 import { BREATH_MS, chestFrames, headBreathFrames, waistY, GREETING_MS, REDUCED_GREETING_MS, gestureTimeline, greetingFrames, greetingPhaseAt, phaseStarts, parseRig, type AvatarRig, type GreetingPhase, type MovingJoint } from '../lib/avatar-motion';
 import SceneFallback from './ice/SceneFallback';
 import AvatarHand, { handOpeningFrames } from './AvatarHand';
-import AvatarSleeve, { sleeveBendFrames } from './AvatarSleeve';
+import AvatarSleeve, { sleeveFrames } from './AvatarSleeve';
 import SoleShadow from './SoleShadow';
 import AvatarJointSurface from './AvatarJointSurface';
 import { isHistoryNavigation } from '../lib/navigation';
@@ -40,6 +40,8 @@ export default function Avatar({ lang }: { lang: Lang }) {
   const [sleeveReady, setSleeveReady] = useState(false);
   const sleeveLoaded = useRef(false);
   const sleevePose = useRef<SVGGElement>(null);
+  const sleeveFit = useRef<SVGGElement>(null);
+  const sleeveMotion = useMemo(() => rig && sleeveReady ? sleeveFrames(rig) : null, [rig, sleeveReady]);
   const clipId = useId();
   const chest = useRef<SVGGElement>(null);
   const headBreath = useRef<SVGGElement>(null);
@@ -62,8 +64,8 @@ export default function Avatar({ lang }: { lang: Lang }) {
   // Intentional finite gestures remain available while ambient motion is paused.
   // The optional WebGL scene is never a character readiness dependency.
   const canTrigger = ready && visible && pageVisible;
-  const current = useRef({ canTrigger, reduced, resourceFailed, sleeveReady, greeting: t.greeting });
-  current.current = { canTrigger, reduced, resourceFailed, sleeveReady, greeting: t.greeting };
+  const current = useRef({ canTrigger, reduced, resourceFailed, greeting: t.greeting });
+  current.current = { canTrigger, reduced, resourceFailed, greeting: t.greeting };
   const onSceneSettled = useCallback(() => setSceneSettled(true), []);
   const onSleeveReady = useCallback(() => {
     sleeveLoaded.current = true;
@@ -247,8 +249,9 @@ export default function Avatar({ lang }: { lang: Lang }) {
       if (handPose.current) {
         playTrack(handPose.current, 'avatar-hand:opening', handOpeningFrames(), GREETING_MS);
       }
-      if (sleevePose.current && current.current.sleeveReady) {
-        playTrack(sleevePose.current, 'avatar-sleeve:bend', sleeveBendFrames(), gestureTimeline.elbow.duration);
+      if (sleevePose.current && sleeveFit.current && sleeveMotion) {
+        playTrack(sleevePose.current, 'avatar-sleeve:bend', sleeveMotion.tiles, gestureTimeline.elbow.duration);
+        playTrack(sleeveFit.current, 'avatar-sleeve:fit', sleeveMotion.fit, gestureTimeline.elbow.duration);
       }
       const clock = created[0];
       const trackPhase = () => {
@@ -269,7 +272,7 @@ export default function Avatar({ lang }: { lang: Lang }) {
         if (sequence.current === ticket) cancelGesture();
       });
     } catch { cancelGesture(); }
-  }, [cancelGesture, changePhase, releaseResources, resetPose]);
+  }, [cancelGesture, changePhase, releaseResources, resetPose, sleeveMotion]);
 
   const layer = (name: string) => <image href={`${rigBase}${name}.webp`} x="0" y="0" width="720" height="960" />;
   const origin = (joint: keyof AvatarRig['joints']) => ({ transformOrigin: `${rig!.joints[joint][0]}px ${rig!.joints[joint][1]}px` });
@@ -303,7 +306,9 @@ export default function Avatar({ lang }: { lang: Lang }) {
                 <g ref={wrist} data-joint="wrist" style={origin('wrist')}><AvatarHand poseRef={handPose} moving={moving} /></g>
                 {!sleeveReady && layer('forearm')}
               </g>
-              <AvatarSleeve poseRef={sleevePose} enabled={sleeveReady} onReady={onSleeveReady} />
+              <g ref={sleeveFit} style={origin('shoulder')}>
+                <AvatarSleeve poseRef={sleevePose} enabled={sleeveReady} onReady={onSleeveReady} />
+              </g>
             </g>
           </g>
           <g ref={headBreath} data-breath="head" style={origin('neck')}>

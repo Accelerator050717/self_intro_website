@@ -90,7 +90,30 @@ export function forearmScaleAt(degrees: number) {
   return 1 - .125 * arc * arc;
 }
 
+// The sleeve bake projects length as a function of angle. Interpolating scale
+// only between the authored poses makes the hand slide inside the cuff on return.
+const elbowFrames: Keyframe[] = [];
+const elbowTrack = gestureTimeline.elbow;
+for (const [i, [time, degrees]] of elbowTrack.points.entries()) {
+  const previous = elbowTrack.points[i - 1];
+  if (previous && previous[1] !== degrees) {
+    for (let sample = previous[0] + 12; sample < time; sample += 12) {
+      const angle = jointAngleAt('elbow', sample);
+      elbowFrames.push(elbowFrame(sample, angle));
+    }
+  }
+  elbowFrames.push(elbowFrame(time, degrees));
+}
+
+function elbowFrame(time: number, angle: number): Keyframe {
+  return {
+    offset: time / gestureTimeline.elbow.duration,
+    transform: `rotate(${angle}deg) scaleY(${forearmScaleAt(angle)})`,
+  };
+}
+
 export function greetingFrames(joint: MovingJoint): Keyframe[] {
+  if (joint === 'elbow') return elbowFrames;
   const { duration, points } = gestureTimeline[joint];
   return points.map(([at, degrees], i) => {
     const next = points[i + 1];
@@ -106,11 +129,6 @@ export function greetingFrames(joint: MovingJoint): Keyframe[] {
       // A small rise of the shoulder girdle under the hood leads the forearm.
       const lift = Math.max(0, -degrees) / 50;
       transform = `translate(${1.6 * lift}px, ${-2.6 * lift}px) ${transform}`;
-    }
-    if (joint === 'elbow') {
-      // Shorten the projected sleeve as it comes towards the visitor, then
-      // open back to its full visible length in the high pose.
-      transform += ` scaleY(${forearmScaleAt(degrees)})`;
     }
     return { offset: at / duration, transform, easing };
   });

@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { forearmScaleAt, jointAngleAt } from '../src/lib/avatar-motion';
+import rig from '../public/images/avatar/rig/rig.json' with { type: 'json' };
 
 test.use({ reducedMotion: 'no-preference' });
 const exhibit = '.avatar-exhibit';
@@ -109,6 +111,55 @@ test('real joint motion includes anticipation, staggered starts, a raised pause,
   await expectIdle(page);
   expect((await pose(page)).body).toEqual(idle.body);
   expect(errors).toEqual([]);
+});
+
+test('the rendered forearm follows the sleeve projection between elbow poses', async ({ page }) => {
+  await openReady(page);
+  const sleeve = page.locator('svg[visibility]').filter({ has: page.locator('image[href$="sleeve-bend.webp"]') }).last();
+  await expect(sleeve).toHaveAttribute('visibility', 'visible');
+  const { elbow: [ex, ey], wrist: [wx, wy] } = rig.joints;
+  // The baked sheet has eight columns of 148 × 178 tiles at 2° intervals.
+  // Record each tile's registered cuff point in the image's own coordinates.
+  const cuffs = Array.from({ length: 59 }, (_, tile) => {
+    const degrees = -2 * tile;
+    const a = degrees * Math.PI / 180;
+    const x = wx - ex, y = (wy - ey) * forearmScaleAt(degrees);
+    return [148 * (tile % 8) + ex - 422 + x * Math.cos(a) - y * Math.sin(a),
+      178 * Math.floor(tile / 8) + ey - 484 + x * Math.sin(a) + y * Math.cos(a)];
+  });
+  await page.locator(person).click();
+  const samples = await page.locator('.avatar-rig').evaluate((svg, { wx, wy, cuffs }) => {
+    const elbow = svg.querySelector('[data-joint="elbow"]')!;
+    const wrist = svg.querySelector<SVGGElement>('[data-joint="wrist"]')!;
+    const sheet = svg.querySelector<SVGImageElement>('image[href$="sleeve-bend.webp"]')!;
+    const tracks = svg.getAnimations({ subtree: true });
+    const synced = ['avatar-greeting:elbow', 'avatar-sleeve:bend', 'avatar-sleeve:fit'].map(id => {
+      const track = tracks.find(animation => animation.id === id);
+      if (!track) throw new Error(`Missing native animation ${id}`);
+      track.pause();
+      return track;
+    });
+    const duration = Number(synced[0].effect!.getTiming().duration);
+    const toRig = (svg as SVGSVGElement).getScreenCTM()!.inverse();
+    const samples = [];
+    for (let time = 0; time <= duration; time += 2) {
+      for (const track of synced) track.currentTime = time;
+      const matrix = new DOMMatrix(getComputedStyle(elbow).transform);
+      const shift = new DOMMatrix(getComputedStyle(sheet.parentElement!).transform);
+      const tile = Math.round(-shift.e / 148) + 8 * Math.round(-shift.f / 178);
+      const [x, y] = cuffs[tile];
+      const cuffPoint = new DOMPoint(x, y).matrixTransform(sheet.getScreenCTM()!).matrixTransform(toRig);
+      const wristPoint = new DOMPoint(wx, wy).matrixTransform(wrist.getScreenCTM()!).matrixTransform(toRig);
+      samples.push({ time, angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI, scale: Math.hypot(matrix.c, matrix.d),
+        cuffError: Math.hypot(cuffPoint.x - wristPoint.x, cuffPoint.y - wristPoint.y) });
+    }
+    return samples;
+  }, { wx, wy, cuffs });
+  expect(samples.length).toBeGreaterThan(1);
+  const worst = samples.reduce((a, b) => a.cuffError > b.cuffError ? a : b);
+  expect(worst.cuffError, `cuff-to-wrist error at ${worst.time} ms (source pixels)`).toBeLessThan(.5);
+  expect(Math.max(...samples.map(({ angle, time }) => Math.abs(angle - jointAngleAt('elbow', time))))).toBeLessThan(.1);
+  expect(Math.max(...samples.map(({ scale, angle }) => Math.abs(scale - forearmScaleAt(angle))))).toBeLessThan(.003);
 });
 
 test('synchronous lock rejects same-task clicks before React renders', async ({ page }) => {
